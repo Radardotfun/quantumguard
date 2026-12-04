@@ -10,8 +10,8 @@
 <meta property="og:description" content="The post-quantum perp vault on Hyperliquid with a built-in liquidation guard.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#080C18">
-<link rel="icon" type="image/png" href="img/favicon-48.png">
-<link rel="apple-touch-icon" href="img/logo-180.png">
+<link rel="icon" type="image/png" href="img/favicon-48.png?v=2">
+<link rel="apple-touch-icon" href="img/logo-180.png?v=2">
 <meta property="og:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
 <meta name="twitter:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -161,6 +161,19 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
 /* live chart */
 .chart{position:relative;margin:0}
 .chart canvas{width:100%;height:clamp(250px,30vw,400px)}
+.chart__now,.chart__hit{position:absolute;left:var(--x,0);top:var(--y,0);width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .6s var(--ease)}
+.chart__now{color:#B9C4FF;background:#DCE4FF;box-shadow:0 0 12px 3px rgba(143,155,255,.85)}
+.chart__hit{color:#FF6159}
+.chart__now::after,.chart__hit::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid currentColor;animation:ping 2.2s var(--ease) infinite;will-change:transform,opacity}
+.chart__hit::after{animation-delay:1.1s}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.8);opacity:0}}
+.chart.is-drawn .chart__now,.chart.is-drawn .chart__hit.on{opacity:1}
+.chart__sweep{position:absolute;left:0;right:0;top:0;height:clamp(250px,30vw,400px);overflow:hidden;pointer-events:none}
+.chart__sweep::before{content:"";position:absolute;top:0;bottom:0;left:0;width:26%;background:linear-gradient(90deg,transparent,rgba(143,224,255,.075),transparent);transform:translateX(-100%);animation:sweep 7s linear infinite;will-change:transform}
+@keyframes sweep{to{transform:translateX(480%)}}
+.chart.is-off *,.chart.is-off *::before,.chart.is-off *::after{animation-play-state:paused}
+.stat dd.tick{animation:tick 1.1s var(--ease)}
+@keyframes tick{0%{color:#8FE0FF;text-shadow:0 0 18px rgba(143,224,255,.75)}100%{text-shadow:0 0 0 transparent}}
 .chart__fail{position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-family:var(--mono);font-size:.875rem}
 .replay{padding-block:16px 0;color:var(--dim);font-size:.9375rem;max-width:88ch}
 .replay b{color:var(--text);font-weight:500}
@@ -359,7 +372,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
   .final{padding-block:96px}
   .faq summary{font-size:1.2rem;padding:18px 0}
 }
-@media (prefers-reduced-motion:reduce){.reveal,.cmp td span{transition:none!important}.pin,.hero__img img{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.chart__now::after,.chart__hit::after,.chart__sweep::before,.stat dd.tick{animation:none!important}.reveal,.cmp td span{transition:none!important}.pin,.hero__img img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -367,7 +380,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
 <header class="nav" id="nav">
   <div class="wrap nav__in">
     <a class="brand" href="#top" aria-label="QuantumGuard, back to top">
-      <img class="logo" src="img/logo-128.webp" width="30" height="30" alt="">
+      <img class="logo" src="img/logo-128.webp?v=2" width="30" height="30" alt="">
       <span>QuantumGuard</span>
     </a>
     <nav class="nav__links" id="navlinks" aria-label="Primary">
@@ -510,6 +523,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
       </div>
     </div>
     <figure class="chart">
+      <span class="chart__sweep" aria-hidden="true"></span><span class="chart__now" aria-hidden="true"></span><span class="chart__hit" aria-hidden="true"></span>
       <canvas id="heroChart" role="img" aria-label="Bitcoin price over the last 24 hours on Hyperliquid, with the liquidation price of a 10x position opened 24 hours ago and the level a QuantumGuard reserve would have held."></canvas>
       <p class="chart__fail" id="chartFail" hidden>Couldn't reach Hyperliquid. Refresh to try again.</p>
       <figcaption class="wrap replay" id="replay" aria-live="polite">Loading the last 24 hours from Hyperliquid…</figcaption>
@@ -580,7 +594,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
   <section class="section" id="token" aria-labelledby="token-title">
     <div class="wrap token">
       <div class="reveal">
-        <img class="tokenlogo" src="img/logo-320.webp" width="96" height="96" alt="$QNTG logo: the letter Q drawn as a black hole">
+        <img class="tokenlogo" src="img/logo-320.webp?v=2" width="96" height="96" alt="$QNTG logo">
                 <h2 class="h2" id="token-title" style="margin-top:14px">The QuantumGuard token.</h2>
         <ul class="tlist" style="margin-top:30px">
           <li><h3>On Solana.</h3><p>Launching on Stonk. Only trust the address on this page.</p></li>
@@ -622,7 +636,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
 <footer class="foot">
   <div class="wrap">
     <div class="foot__top">
-      <a class="brand" href="#top" aria-label="QuantumGuard, back to top"><img class="logo" src="img/logo-128.webp" width="30" height="30" alt=""><span>QuantumGuard</span></a>
+      <a class="brand" href="#top" aria-label="QuantumGuard, back to top"><img class="logo" src="img/logo-128.webp?v=2" width="30" height="30" alt=""><span>QuantumGuard</span></a>
       <nav aria-label="Footer"><a href="app.html">App</a><a href="#how">How it works</a><a href="#guard">Guard</a><a href="#scanner">Scanner</a><a href="#token">$QNTG</a><a href="#faq">FAQ</a><a href="https://github.com/Radardotfun/quantumguard" target="_blank" rel="noopener">GitHub</a><a href="#" data-social="x" hidden>X</a><a href="#" data-social="telegram" hidden>Telegram</a></nav>
     </div>
     <p class="foot__legal">$QNTG is a memecoin. It has no intrinsic value, no promise of returns and no claim on revenue. Perpetual futures are high risk and you can lose your whole margin. QuantumGuard contracts are unaudited. The scanner is an estimate from public data, not financial advice. QuantumGuard is not affiliated with Hyperliquid or Polymarket. Black hole and nebula images are original renders.</p>
@@ -756,6 +770,7 @@ const QNTG_CONFIG = {
     $('#sChg').innerHTML = `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${pct(ch, 2)}</span>`;
     $('#sOi').textContent = compact(b.oi);
     $('#sVol').textContent = compact(b.vol);
+    ['#sMark', '#sChg', '#sOi', '#sVol'].forEach(id => { const el = $(id), v = el.textContent; if (el.dataset.v && el.dataset.v !== v) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } el.dataset.v = v; });
     $('#vcMark').textContent = usd(b.mark, 0);
     $('#termLive').textContent = `mainnet · BTC ${usd(b.mark, 0)}`;
   }
@@ -764,7 +779,7 @@ const QNTG_CONFIG = {
 
   /* ---------- live replay chart ---------- */
   (function heroChart() {
-    const cv = $('#heroChart'), cap = $('#replay');
+    const cv = $('#heroChart'), cap = $('#replay'), fig = cv.parentElement, nowDot = $('.chart__now'), hitDot = $('.chart__hit');
     let candles = null, model = null, t0 = 0, W, H, ctx;
     const LEV = 10;
     function fit() {
@@ -794,7 +809,7 @@ const QNTG_CONFIG = {
     function draw(now) {
       if (!candles || !model) return;
       ctx.clearRect(0, 0, W, H);
-      const e = 1;
+      const e = reduce ? 1 : 1 - Math.pow(1 - Math.min(1, Math.max(0, (now - t0) / 1600)), 3);
       const { long, liq, guard, crossT } = model;
       const lows = candles.map(k => +k.l), highs = candles.map(k => +k.h);
       let lo = Math.min(...lows, liq, guard), hi = Math.max(...highs, liq, guard);
@@ -823,6 +838,10 @@ const QNTG_CONFIG = {
       ctx.beginPath(); ctx.moveTo(x(0), y(+candles[0].c));
       for (let i = 1; i < n; i++) ctx.lineTo(x(i), y(+candles[i].c));
       ctx.strokeStyle = '#B9C4FF'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(143,155,255,.6)'; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+      const lx = x(n - 1), ly = y(+candles[n - 1].c);
+      if (e < 1) { ctx.fillStyle = '#EEF2FF'; ctx.shadowColor = 'rgba(143,224,255,.9)'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
+      fig.classList.toggle('is-drawn', e >= 1);
+      if (e >= 1) { nowDot.style.setProperty('--x', lx.toFixed(1) + 'px'); nowDot.style.setProperty('--y', ly.toFixed(1) + 'px'); }
       ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,97,89,.85)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(0, yl); ctx.lineTo(W * e, yl); ctx.stroke();
       ctx.strokeStyle = 'rgba(143,224,255,.6)'; ctx.beginPath(); ctx.moveTo(0, yg); ctx.lineTo(W * e, yg); ctx.stroke();
@@ -838,7 +857,9 @@ const QNTG_CONFIG = {
         const t = 'Liquidated', tw = ctx.measureText(t).width;
         let tx = cx + 12; if (tx + tw > right) tx = cx - 12 - tw;
         ctx.fillStyle = '#FF6159'; ctx.fillText(t, Math.max(left, tx), top + 6);
+        hitDot.style.setProperty('--x', cx.toFixed(1) + 'px'); hitDot.style.setProperty('--y', yl.toFixed(1) + 'px');
       }
+      hitDot.classList.toggle('on', crossT !== null && e >= 1);
     }
     let raf = 0, visible = false;
     function loop(now) { draw(now); if (visible && !reduce && now - t0 < 1700) raf = requestAnimationFrame(loop); else draw(performance.now() + 1e5); }
@@ -856,7 +877,7 @@ const QNTG_CONFIG = {
       .catch(err => { console.warn(err); $('#chartFail').hidden = false; cap.textContent = 'Live replay unavailable right now.'; });
     setInterval(() => { if (!document.hidden && candles) load().catch(() => {}); }, 60000);
     new IntersectionObserver(([en]) => {
-      const was = visible; visible = en.isIntersecting;
+      const was = visible; visible = en.isIntersecting; fig.classList.toggle('is-off', !visible);
       if (visible && candles) { if (!was) t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); finish(); }
     }).observe(cv);
     new ResizeObserver(() => { fit(); if (candles) draw(performance.now() + 1e5); }).observe(cv);
