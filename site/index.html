@@ -10,13 +10,14 @@
 <meta property="og:description" content="The post-quantum perp vault on Hyperliquid with a built-in liquidation guard.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#080C18">
-<link rel="icon" type="image/png" href="img/favicon-48.png?v=2">
-<link rel="apple-touch-icon" href="img/logo-180.png?v=2">
+<link rel="icon" type="image/png" href="img/favicon-48.png?v=5">
+<link rel="apple-touch-icon" href="img/logo-180.png?v=5">
 <meta property="og:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
 <meta name="twitter:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   --space:#080C18;--panel:#0E1424;--panel-2:#12192E;--line:#1D253D;--line-2:#2A3555;
@@ -373,6 +374,57 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
   .faq summary{font-size:1.2rem;padding:18px 0}
 }
 @media (prefers-reduced-motion:reduce){.chart__now::after,.chart__hit::after,.chart__sweep::before,.stat dd.tick{animation:none!important}.reveal,.cmp td span{transition:none!important}.pin,.hero__img img{animation:none!important}}
+
+/* ===== v3: bold type to match the Q, live-product feel ===== */
+:root{--serif:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--brand:#2D6BFF}
+html{scroll-padding-top:110px;overflow-x:clip}
+.hero h1{font-weight:650;letter-spacing:-.045em;line-height:1;font-size:clamp(2.3rem,1rem + 3.6vw,4.4rem);max-width:16ch}
+.h2{font-weight:640;letter-spacing:-.04em;line-height:1.02}
+h3{font-weight:600;letter-spacing:-.025em}
+.final h2{font-weight:660;letter-spacing:-.045em}
+.brand{font-weight:650;letter-spacing:-.025em;font-size:1.1875rem}
+.brand .logo{border-radius:8px}
+.gauge__pct,.vcard__pos,.stat dd,.rule__n,.btcbig,.vcard__no{font-weight:620;letter-spacing:-.04em}
+.faq summary{font-weight:540;letter-spacing:-.015em;font-size:1.25rem}
+.btn--star{background:linear-gradient(180deg,#5C9DFF,#2D6BFF);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 1px rgba(120,170,255,.55),0 12px 32px -10px rgba(45,107,255,.8)}
+.btn--star:hover{background:linear-gradient(180deg,#74ACFF,#3D78FF)}
+
+/* live price tape under the nav */
+.tape{position:relative;height:34px;overflow:hidden;border-top:1px solid rgba(255,255,255,.06);background:rgba(6,10,22,.88)}
+.tape::before,.tape::after{content:"";position:absolute;top:0;bottom:0;width:48px;z-index:1;pointer-events:none}
+.tape::before{left:0;background:linear-gradient(90deg,rgba(6,10,22,1),rgba(6,10,22,0))}
+.tape::after{right:0;background:linear-gradient(270deg,rgba(6,10,22,1),rgba(6,10,22,0))}
+.tape__track{display:flex;width:max-content;animation:tape 70s linear infinite;will-change:transform}
+.tape:hover .tape__track{animation-play-state:paused}
+@keyframes tape{to{transform:translate3d(-50%,0,0)}}
+.tape__i{display:inline-flex;align-items:center;gap:9px;height:34px;padding:0 20px;border-right:1px solid rgba(255,255,255,.05);font:500 .78rem/1 var(--mono);color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tape__i b{color:var(--text);font-weight:500}
+.tape__i:empty{display:none}
+
+/* live example vault in the hero */
+@media (min-width:1000px){.hero__body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;align-items:end}}
+.lv{border:1px solid rgba(130,180,255,.28);border-radius:18px;padding:18px;display:grid;gap:14px;font-size:.875rem;
+  background:linear-gradient(180deg,rgba(20,34,74,.94),rgba(6,10,22,.97));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 30px 80px -30px rgba(45,107,255,.6);animation:lvIn .9s .5s var(--ease) both}
+@keyframes lvIn{from{opacity:0;transform:translateY(16px)}}
+.lv__top{display:flex;align-items:center;gap:8px;color:var(--dim)}
+.lv__dot{width:7px;height:7px;border-radius:50%;background:#3DDC97;animation:liveDot 2s ease-out infinite}
+@keyframes liveDot{0%{box-shadow:0 0 0 0 rgba(61,220,151,.55)}70%,100%{box-shadow:0 0 0 8px rgba(61,220,151,0)}}
+.lv__id{margin-left:auto;font-family:var(--mono);color:var(--faint)}
+.lv__pos{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lv__pos span{font-weight:600;font-size:1rem}
+.lv__pos b{font:640 1.7rem/1 var(--sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums;transition:color .6s}
+.lv__pos b.up-f{color:#57D9EE;transition:none}.lv__pos b.dn-f{color:#FF6159;transition:none}
+.lv__hrow{display:flex;justify-content:space-between;color:var(--dim);margin-bottom:8px}.lv__hrow b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.lv .bar i{transition:width .8s var(--ease)}
+.lv__kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:0;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.lv__kv dt{color:var(--faint);font-size:.78rem}.lv__kv dd{margin:2px 0 0;font-family:var(--mono);font-size:.8438rem;font-variant-numeric:tabular-nums}
+.lv__log{border-top:1px solid rgba(255,255,255,.08);padding-top:10px;display:grid;gap:6px;font-family:var(--mono);font-size:.75rem;color:var(--dim);min-height:66px;align-content:start}
+.lv__log p{display:flex;gap:10px;animation:logIn .5s var(--ease) both}.lv__log time{color:var(--faint)}
+.lv__log p:nth-child(2){opacity:.7}.lv__log p:nth-child(3){opacity:.45}
+@keyframes logIn{from{opacity:0;transform:translateY(-6px)}}
+@media (max-width:999px){.lv{display:none}}
+@media (prefers-reduced-motion:reduce){.tape__track,.lv,.lv__dot,.lv__log p{animation:none!important}}
 </style>
 </head>
 <body>
@@ -380,7 +432,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
 <header class="nav" id="nav">
   <div class="wrap nav__in">
     <a class="brand" href="#top" aria-label="QuantumGuard, back to top">
-      <img class="logo" src="img/logo-128.webp?v=2" width="30" height="30" alt="">
+      <img class="logo" src="img/logo-128.webp?v=5" width="30" height="30" alt="">
       <span>QuantumGuard</span>
     </a>
     <nav class="nav__links" id="navlinks" aria-label="Primary">
@@ -397,6 +449,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="navlinks">Menu</button>
     </div>
   </div>
+  <div class="tape" aria-hidden="true"><div class="tape__track" id="tape"></div></div>
 </header>
 
 <main>
@@ -423,10 +476,24 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
     </div>
     <div class="hero__shade"></div>
     <div class="wrap hero__body">
-      <h1 id="hero-title">The post-quantum perp vault on Hyperliquid with a built-in liquidation guard.</h1>
-      <div class="row-cta">
-        <div class="ctas"><a class="btn btn--star" href="app.html">Open the app</a><a class="btn btn--ghost" href="#token" data-buy>Buy $QNTG</a></div>
+      <div class="hero__copy">
+        <h1 id="hero-title">The post-quantum perp vault on Hyperliquid with a <span style="white-space:nowrap">built-in</span> liquidation guard.</h1>
+        <div class="row-cta">
+          <div class="ctas"><a class="btn btn--star" href="app.html">Open the app</a><a class="btn btn--ghost" href="#token" data-buy>Buy $QNTG</a></div>
+        </div>
       </div>
+      <aside class="lv" aria-label="Example vault tracking the live BTC price">
+        <div class="lv__top"><span class="lv__dot" aria-hidden="true"></span>Example vault, live BTC<span class="lv__id">#0007</span></div>
+        <div class="lv__pos"><span>Long BTC 10x</span><b id="lvPx">–</b></div>
+        <div><div class="lv__hrow"><span>Clear of liquidation</span><b id="lvDist">–</b></div><div class="bar"><i id="lvBar" style="width:0"></i></div></div>
+        <dl class="lv__kv">
+          <div><dt>Private key</dt><dd class="g">None</dd></div>
+          <div><dt>Guard</dt><dd>Armed</dd></div>
+          <div><dt>Liquidation</dt><dd id="lvLiq">–</dd></div>
+          <div><dt>Reserve</dt><dd>600 USDC</dd></div>
+        </dl>
+        <div class="lv__log" id="lvLog" aria-live="off"><p><span>Connecting to Hyperliquid…</span></p></div>
+      </aside>
     </div>
   </section>
 
@@ -594,7 +661,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
   <section class="section" id="token" aria-labelledby="token-title">
     <div class="wrap token">
       <div class="reveal">
-        <img class="tokenlogo" src="img/logo-320.webp?v=2" width="96" height="96" alt="$QNTG logo">
+        <img class="tokenlogo" src="img/logo-320.webp?v=5" width="96" height="96" alt="$QNTG logo">
                 <h2 class="h2" id="token-title" style="margin-top:14px">The QuantumGuard token.</h2>
         <ul class="tlist" style="margin-top:30px">
           <li><h3>On Solana.</h3><p>Launching on Stonk. Only trust the address on this page.</p></li>
@@ -636,7 +703,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
 <footer class="foot">
   <div class="wrap">
     <div class="foot__top">
-      <a class="brand" href="#top" aria-label="QuantumGuard, back to top"><img class="logo" src="img/logo-128.webp?v=2" width="30" height="30" alt=""><span>QuantumGuard</span></a>
+      <a class="brand" href="#top" aria-label="QuantumGuard, back to top"><img class="logo" src="img/logo-128.webp?v=5" width="30" height="30" alt=""><span>QuantumGuard</span></a>
       <nav aria-label="Footer"><a href="app.html">App</a><a href="#how">How it works</a><a href="#guard">Guard</a><a href="#scanner">Scanner</a><a href="#token">$QNTG</a><a href="#faq">FAQ</a><a href="https://github.com/Radardotfun/quantumguard" target="_blank" rel="noopener">GitHub</a><a href="#" data-social="x" hidden>X</a><a href="#" data-social="telegram" hidden>Telegram</a></nav>
     </div>
     <p class="foot__legal">$QNTG is a memecoin. It has no intrinsic value, no promise of returns and no claim on revenue. Perpetual futures are high risk and you can lose your whole margin. QuantumGuard contracts are unaudited. The scanner is an estimate from public data, not financial advice. QuantumGuard is not affiliated with Hyperliquid or Polymarket. Black hole and nebula images are original renders.</p>
@@ -770,12 +837,49 @@ const QNTG_CONFIG = {
     $('#sChg').innerHTML = `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${pct(ch, 2)}</span>`;
     $('#sOi').textContent = compact(b.oi);
     $('#sVol').textContent = compact(b.vol);
+    renderTape();
     ['#sMark', '#sChg', '#sOi', '#sVol'].forEach(id => { const el = $(id), v = el.textContent; if (el.dataset.v && el.dataset.v !== v) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } el.dataset.v = v; });
     $('#vcMark').textContent = usd(b.mark, 0);
     $('#termLive').textContent = `mainnet · BTC ${usd(b.mark, 0)}`;
   }
   market.ready = loadMarket().catch(err => { console.warn(err); $('#termLive').textContent = 'mainnet · offline'; });
   setInterval(() => { if (!document.hidden) loadMarket().then(() => scanner.refresh()).catch(() => {}); }, 20000);
+
+  /* ---------- live price tape ---------- */
+  function renderTape() {
+    const el = $('#tape'); if (!el) return;
+    const fmt = v => v >= 1000 ? usd(v, 0) : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3);
+    const items = ['BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE', 'SUI', 'BNB', 'AVAX', 'LINK', 'ENA', 'PUMP']
+      .map(n => market.coins.get(n)).filter(c => c && c.prev > 0)
+      .map(c => { const ch = (c.mark - c.prev) / c.prev; return `<span class="tape__i"><b>${c.name}</b>${fmt(c.mark)}<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(2)}%</span></span>`; }).join('');
+    el.innerHTML = items + items;   // doubled for a seamless loop
+  }
+
+  /* ---------- live example vault (hero) ---------- */
+  (function liveVault() {
+    const px = $('#lvPx'), log = $('#lvLog'); if (!px) return;
+    let liq = 0, last = 0, first = true;
+    function tick(mark) {
+      if (!(mark > 0)) return;
+      if (!liq) { const entry = mark * 1.02; liq = entry * (1 - 1 / 10) / (1 - mmFor('BTC')); $('#lvLiq').textContent = usd(liq, 0); }
+      const dist = (mark - liq) / mark;
+      px.textContent = usd(mark, 0);
+      if (last && mark !== last) { px.classList.remove('up-f', 'dn-f'); void px.offsetWidth; px.classList.add(mark > last ? 'up-f' : 'dn-f'); setTimeout(() => px.classList.remove('up-f', 'dn-f'), 60); }
+      $('#lvDist').textContent = pct(dist, 1);
+      const bar = $('#lvBar'); bar.style.width = Math.max(4, Math.min(100, dist / 0.12 * 100)) + '%';
+      bar.parentElement.classList.toggle('is-hot', dist < 0.03);
+      if (first) { log.innerHTML = ''; first = false; }
+      const p = document.createElement('p');
+      p.innerHTML = `<time>${new Date().toTimeString().slice(0, 8)}</time><span>Guard check, ${pct(dist, 1)} clear</span>`;
+      log.prepend(p); while (log.children.length > 3) log.lastChild.remove();
+      last = mark;
+    }
+    market.ready.then(() => { const b = market.coins.get('BTC'); tick(b && b.mark); });
+    setInterval(async () => {
+      if (document.hidden || scrollY > innerHeight) return;
+      try { const m = await hl({ type: 'allMids' }); tick(+m.BTC); } catch {}
+    }, 6000);
+  })();
 
   /* ---------- live replay chart ---------- */
   (function heroChart() {
