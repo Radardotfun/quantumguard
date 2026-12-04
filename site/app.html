@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuantumGuard app: keyless perp vault</title>
+<meta name="description" content="Create a QuantumGuard vault on HyperEVM: a Hyperliquid perp account with no private key, controlled by Winternitz one-time signatures, with an automatic liquidation guard.">
+<meta name="theme-color" content="#080C18">
+<link rel="icon" type="image/png" href="img/favicon-48.png">
+<link rel="apple-touch-icon" href="img/logo-180.png">
+<meta property="og:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
+<meta name="twitter:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300..600&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--void:#080C18;--panel:#0E1424;--panel-2:#12192E;--line:#1D253D;--line-2:#2A3555;--text:#EBEFFA;--dim:#9DA8C6;--faint:#6A7696;--ice:#8BCEEB;--ice-deep:#5FB3DE;--ice-wash:rgba(185,196,255,.10);--liq:#FF6159;--liq-wash:rgba(255,97,89,.10);--warn:#F2C879;
+--serif:"Newsreader",ui-serif,Georgia,serif;--sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--gutter:clamp(16px,4vw,40px);--ease:cubic-bezier(.2,.7,.1,1);color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--void);background-image:radial-gradient(900px 700px at 90% 0%,rgba(77,121,255,.12),transparent 70%);color:var(--text);font-family:var(--sans);font-size:.9688rem;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--ice);text-underline-offset:3px}
+p{margin:0}
+h1,h2,h3{margin:0;font-weight:500}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1200px;margin-inline:auto;padding-inline:var(--gutter)}
+.nav{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px);background:rgba(6,8,10,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav__in{display:flex;align-items:center;gap:16px;height:60px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-family:var(--serif);font-size:1.3125rem;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.brand .logo{width:30px;height:30px}
+.nav__right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.chip{font-family:var(--mono);font-size:.75rem;color:var(--dim);border:1px solid var(--line-2);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.chip.ok{color:var(--ice);border-color:rgba(155,230,255,.35)}
+@media (max-width:520px){.chip{display:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:42px;padding:0 1.05em;border-radius:9px;border:1px solid transparent;font-weight:500;font-size:.9063rem;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color .2s var(--ease),border-color .2s var(--ease),opacity .2s}
+.btn--ice{background:var(--ice);color:#0A0D2A;border-radius:999px}
+.btn--ice:hover{background:#D3DAFF}
+.btn--ghost{background:rgba(255,255,255,.02);border-color:var(--line-2);color:var(--text)}
+.btn--ghost:hover{border-color:var(--dim)}
+.btn--danger{background:transparent;border-color:rgba(255,91,79,.4);color:var(--liq)}
+.btn--sm{min-height:34px;padding:0 .8em;font-size:.8438rem;border-radius:7px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.head{margin-block:20px 22px;padding:clamp(28px,5vw,64px);border-radius:22px;border:1px solid var(--line-2);min-height:260px;display:flex;flex-direction:column;justify-content:flex-end}
+.head>*{position:relative;z-index:2}
+.head{position:relative;overflow:hidden;background:#080C18 url(img/blackhole-wide.webp) 50% 38%/cover no-repeat}
+.head::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,24,.15) 10%,rgba(8,12,24,.82));z-index:1;pointer-events:none}
+.space{position:relative;isolation:isolate;overflow:hidden}
+.space__neb,.space__fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.space__fx{mix-blend-mode:screen}
+.space--fallback{background:radial-gradient(60% 60% at 70% 30%,rgba(60,88,200,.35),transparent 70%),var(--void)}
+.head h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,1.4rem + 3vw,3.4rem);letter-spacing:-.02em;line-height:1}
+.head p{color:#C9CDE0;max-width:62ch;margin-top:14px}
+.grid{display:grid;gap:18px;padding-bottom:64px}
+@media (min-width:1000px){.grid{grid-template-columns:1.05fr .95fr;align-items:start}}
+.col{display:grid;gap:18px;min-width:0}
+.card{border:1px solid var(--line-2);border-radius:14px;background:linear-gradient(180deg,var(--panel-2),var(--panel));overflow:hidden}
+.card__h{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.card__h h2{font-size:1rem;font-weight:600}
+.card__h .step{font-family:var(--mono);font-size:.75rem;color:var(--faint)}
+.card__b{padding:18px;display:grid;gap:14px}
+.row2{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.row3{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:560px){.row2,.row3{grid-template-columns:1fr}}
+.field{display:grid;gap:6px;min-width:0}
+.field label,.lbl{font-size:.875rem;color:var(--dim)}
+.field input,.field select{width:100%;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid var(--line-2);background:var(--void);font-family:var(--mono);font-size:.875rem}
+.field input:focus,.field select:focus{outline:none;border-color:var(--ice-deep)}
+.inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line-2);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--void);padding:0 14px;min-height:40px;cursor:pointer;color:var(--dim);font-weight:500}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button[aria-pressed="true"]{background:var(--ice-wash);color:var(--ice)}
+.seg,.tabs{border-radius:999px}.seg button,.tabs button{border-radius:999px}
+.seg button[aria-pressed="true"].is-short{background:var(--liq-wash);color:var(--liq)}
+.mono{font-family:var(--mono)}
+.addr{font-family:var(--mono);font-size:.8438rem;overflow-wrap:anywhere;color:var(--text)}
+.seed{font-family:var(--mono);font-size:.875rem;overflow-wrap:anywhere;padding:12px 14px;border:1px dashed rgba(233,196,106,.5);border-radius:10px;background:rgba(233,196,106,.05);color:var(--warn)}
+.note{font-size:.8438rem;color:var(--faint)}
+.warn{font-size:.875rem;color:var(--warn)}
+.err{font-size:.875rem;color:var(--liq)}
+.okmsg{font-size:.875rem;color:var(--ice)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.875rem;color:var(--dim);cursor:pointer}
+.check input{margin-top:3px;accent-color:#B9C4FF;width:16px;height:16px}
+.tabs{display:inline-flex;padding:3px;border:1px solid var(--line-2);border-radius:9px;gap:3px;background:var(--void)}
+.tabs button{border:0;background:transparent;padding:7px 12px;border-radius:6px;cursor:pointer;color:var(--dim);font-size:.875rem;font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:.875rem}
+.kv dt{font-size:.875rem;color:var(--dim);padding-top:1px}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.stats{grid-template-columns:1fr 1fr}}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(0,0,0,.2)}
+.stat span{display:block;font-size:.8125rem;color:var(--dim)}
+.stat b{display:block;font-family:var(--serif);font-weight:400;font-size:1.5rem;letter-spacing:-.01em;margin-top:2px;font-variant-numeric:tabular-nums}
+.pos{display:grid;gap:8px}
+.posrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:.8438rem}
+.posrow .grow{flex:1 1 auto}
+.pill{font-family:var(--mono);font-size:.7188rem;padding:2px 7px;border-radius:5px;border:1px solid var(--line-2)}
+.pill.long{color:var(--ice);border-color:rgba(155,230,255,.35)}
+.pill.short{color:var(--liq);border-color:rgba(255,91,79,.35)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:280px;overflow:auto;font-family:var(--mono);font-size:.7813rem}
+.log li{padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--dim);overflow-wrap:anywhere}
+.log li.ok{color:var(--ice)}
+.log li.bad{color:var(--liq)}
+.empty{color:var(--faint);font-size:.875rem;padding:6px 0}
+.locked{position:relative}
+.locked::after{content:"Open a vault to use this";position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,8,10,.72);color:var(--dim);font-size:.875rem;border-radius:inherit}
+.foot{border-top:1px solid var(--line);padding-block:24px calc(24px + env(safe-area-inset-bottom,0px));color:var(--faint);font-size:.8125rem}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav__in">
+    <a class="brand" href="index.html" aria-label="QuantumGuard home">
+      <img class="logo" src="img/logo-128.webp" width="30" height="30" alt="">
+      <span>QuantumGuard</span>
+    </a>
+    <div class="nav__right">
+      <span class="chip" id="netChip" hidden>Not connected</span>
+      <button class="btn btn--ice btn--sm" type="button" id="connectBtn">Connect wallet</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="head" id="appHead">
+    <h1>Your keyless perp vault.</h1>
+    <p>A vault is a Hyperliquid account owned by a contract, so no private key exists for it. You control it with a one-time post-quantum key that changes after every action. Your wallet only pays gas; it can't move vault funds.</p>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="c1">
+        <div class="card__h"><h2 id="c1">Network</h2></div>
+        <div class="card__b">
+          <div class="inline">
+            <div class="seg" role="group" aria-label="Network">
+              <button type="button" data-chain="998" aria-pressed="true">HyperEVM testnet</button>
+              <button type="button" data-chain="999" aria-pressed="false">HyperEVM mainnet</button>
+            </div>
+          </div>
+          <dl class="kv">
+            <dt>Wallet</dt><dd id="acct">Not connected</dd>
+            <dt>Factory</dt><dd id="facAddr">–</dd>
+          </dl>
+          <p class="err" id="netErr" hidden></p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="c2">
+        <div class="card__h"><h2 id="c2">Vault</h2></div>
+        <div class="card__b">
+          <div class="tabs" role="tablist" aria-label="Vault">
+            <button type="button" role="tab" id="tCreate" aria-selected="true" aria-controls="pCreate">Create new</button>
+            <button type="button" role="tab" id="tOpen" aria-selected="false" aria-controls="pOpen">Open existing</button>
+          </div>
+          <div id="pCreate" role="tabpanel" aria-labelledby="tCreate" class="card__b" style="padding:0">
+            <p class="note">Your post-quantum key is a 32-byte secret generated in this browser. It never leaves this page and is never stored. Anyone with it controls the vault, and without it the vault's funds can't be moved.</p>
+            <button class="btn btn--ghost" type="button" id="genBtn">Generate key</button>
+            <div id="seedBox" hidden class="card__b" style="padding:0">
+              <p class="seed" id="seedOut"></p>
+              <div class="inline"><button class="btn btn--ghost btn--sm" type="button" id="copySeed">Copy key</button></div>
+              <label class="check"><input type="checkbox" id="savedChk"> I saved this key somewhere safe. If I lose it, nobody can recover the vault.</label>
+              <button class="btn btn--ice" type="button" id="createBtn" disabled>Create vault</button>
+            </div>
+          </div>
+          <div id="pOpen" role="tabpanel" aria-labelledby="tOpen" hidden class="card__b" style="padding:0">
+            <div class="field"><label for="openAddr">Vault address</label><input id="openAddr" spellcheck="false" autocomplete="off" placeholder="0x…"></div>
+            <div class="field"><label for="openSeed">Post-quantum key</label><input id="openSeed" type="password" spellcheck="false" autocomplete="off" placeholder="0x… (64 hex characters)"></div>
+            <button class="btn btn--ice" type="button" id="openBtn">Open vault</button>
+          </div>
+          <p class="err" id="vaultErr" hidden></p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="c3" id="overview" hidden>
+        <div class="card__h"><h2 id="c3">Overview</h2><button class="btn btn--ghost btn--sm" type="button" id="refreshBtn">Refresh</button></div>
+        <div class="card__b">
+          <dl class="kv">
+            <dt>Vault</dt><dd><span class="addr" id="vAddr"></span> <button class="btn btn--ghost btn--sm" type="button" id="copyVault">Copy</button></dd>
+            <dt>Key</dt><dd id="vKey">–</dd>
+          </dl>
+          <p class="note">To fund it, open the Hyperliquid app, choose Send, and send USDC to this vault address. That credits the vault's own Hyperliquid account. Keep some in spot as guard reserve, and move some to perp to trade.</p>
+          <div class="stats">
+            <div class="stat"><span>Spot USDC (reserve)</span><b id="sSpot">–</b></div>
+            <div class="stat"><span>Perp account value</span><b id="sPerp">–</b></div>
+            <div class="stat"><span>Guard</span><b id="sGuard">–</b></div>
+          </div>
+          <div><p class="lbl" style="margin-bottom:8px">Open positions</p><div class="pos" id="posList"><p class="empty">No open positions.</p></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card locked" aria-labelledby="a1" id="actions">
+        <div class="card__h"><h2 id="a1">Trade</h2></div>
+        <div class="card__b">
+          <div class="row2">
+            <div class="field"><label for="tCoin">Market</label><select id="tCoin"></select></div>
+            <div class="field"><span class="lbl">Side</span>
+              <div class="seg" role="group" aria-label="Side"><button type="button" data-side="long" aria-pressed="true">Long</button><button type="button" data-side="short" class="is-short" aria-pressed="false">Short</button></div>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="tNtl">Size (USD notional)</label><input id="tNtl" type="number" min="10" step="any" value="100" inputmode="decimal"></div>
+            <div class="field"><label for="tSlip">Max slippage %</label><input id="tSlip" type="number" min="0.1" max="10" step="0.1" value="1" inputmode="decimal"></div>
+          </div>
+          <p class="note" id="tPreview">–</p>
+          <button class="btn btn--ice" type="button" id="tradeBtn">Place order</button>
+        </div>
+      </section>
+
+      <section class="card locked" aria-labelledby="a2" id="marginCard">
+        <div class="card__h"><h2 id="a2">Move USDC</h2></div>
+        <div class="card__b">
+          <div class="field"><label for="mAmt">Amount (USDC)</label><input id="mAmt" type="number" min="1" step="any" value="50" inputmode="decimal"></div>
+          <div class="inline"><button class="btn btn--ghost" type="button" id="toPerp">Spot to perp</button><button class="btn btn--ghost" type="button" id="toSpot">Perp to spot</button></div>
+        </div>
+      </section>
+
+      <section class="card locked" aria-labelledby="a3" id="guardCard">
+        <div class="card__h"><h2 id="a3">Liquidation guard</h2></div>
+        <div class="card__b">
+          <p class="note">When account value falls to the trigger, any keeper can call the vault to move reserve from spot into margin. If the reserve runs short, it closes part of the position instead.</p>
+          <div class="row3">
+            <div class="field"><label for="gCoin">Market</label><select id="gCoin"></select></div>
+            <div class="field"><label for="gTrig">Trigger (x maintenance)</label><input id="gTrig" type="number" min="1" max="10" step="0.1" value="1.5"></div>
+            <div class="field"><label for="gTop">Top-up per save (USDC)</label><input id="gTop" type="number" min="0" step="any" value="50"></div>
+          </div>
+          <div class="row3">
+            <div class="field"><label for="gTrim">Trim if short (%)</label><input id="gTrim" type="number" min="0" max="100" step="1" value="25"></div>
+            <div class="field"><label for="gSlip">Trim slippage (%)</label><input id="gSlip" type="number" min="0" max="20" step="0.1" value="1"></div>
+            <div class="field"><label for="gCool">Cooldown (seconds)</label><input id="gCool" type="number" min="0" step="1" value="60"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="gOn" checked> Guard on</label>
+          <button class="btn btn--ice" type="button" id="guardBtn">Save guard</button>
+        </div>
+      </section>
+
+      <section class="card locked" aria-labelledby="a4" id="wdCard">
+        <div class="card__h"><h2 id="a4">Withdraw</h2></div>
+        <div class="card__b">
+          <p class="note">Sends spot USDC from the vault to any Hyperliquid address. Move funds from perp to spot first.</p>
+          <div class="row2">
+            <div class="field"><label for="wAmt">Amount (USDC)</label><input id="wAmt" type="number" min="1" step="any" inputmode="decimal"></div>
+            <div class="field"><label for="wTo">To (Hyperliquid address)</label><input id="wTo" spellcheck="false" placeholder="0x…"></div>
+          </div>
+          <button class="btn btn--danger" type="button" id="wdBtn">Withdraw</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="a5">
+        <div class="card__h"><h2 id="a5">Activity</h2></div>
+        <div class="card__b"><ul class="log" id="log" aria-live="polite"><li>Ready. Connect a wallet to start.</li></ul></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot"><div class="wrap">QuantumGuard contracts are unaudited. Start on testnet. Perps are high risk and you can lose your whole margin. $QNTG is a memecoin with no promise of value.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="wots.js"></script>
+<script>
+/* Fill in after running scripts/deploy.js (it prints the line to paste). */
+const QNTG_DEPLOYMENTS = {
+  998: { factory: '', fromBlock: 0 },
+  999: { factory: '', fromBlock: 0 }
+};
+
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const Wots = window.QNTGWots;
+  const NETS = {
+    998: { name: 'HyperEVM testnet', hex: '0x3e6', rpc: 'https://rpc.hyperliquid-testnet.xyz/evm', api: 'https://api.hyperliquid-testnet.xyz/info' },
+    999: { name: 'HyperEVM mainnet', hex: '0x3e7', rpc: 'https://rpc.hyperliquid.xyz/evm', api: 'https://api.hyperliquid.xyz/info' }
+  };
+  const FACTORY_ABI = [
+    'function createVault(bytes32 pkHash) returns (address)',
+    'event VaultCreated(address indexed vault, address indexed creator, bytes32 pkHash)'
+  ];
+  const VAULT_ABI = [
+    'function pkHash() view returns (bytes32)',
+    'function nonce() view returns (uint64)',
+    'function actionDigest(uint8 kind, bytes params, bytes32 nextPkHash) view returns (bytes32)',
+    'function execute(uint8 kind, bytes params, bytes32[67] sig, bytes32 nextPkHash)',
+    'function guardConfig() view returns (bool enabled, uint16 perp, uint8 szDecimals, uint8 maxLeverage, uint32 triggerBps, uint64 topUpNtl, uint16 trimBps, uint16 slippageBps, uint32 cooldown, address rewardToken, uint96 rewardAmount)',
+    'function guardStatus() view returns (bool need, int64 accountValue, uint64 maintenance, uint64 reserveNtl, uint64 ntlPos)'
+  ];
+  const KIND = { ORDER: 0, USD_CLASS: 1, SPOT_SEND: 2, CANCEL: 3, SET_GUARD: 4, EVM_WITHDRAW: 5 };
+  const coder = ethers.AbiCoder.defaultAbiCoder();
+
+  const st = { chainId: 998, provider: null, signer: null, account: null, vault: null, vaultAddr: null, seed: null, pendingSeed: null, coins: [], side: 'long', busy: false };
+
+  /* ---------- helpers ---------- */
+  function log(msg, cls) {
+    const li = document.createElement('li'); li.textContent = `${new Date().toLocaleTimeString()}  ${msg}`; if (cls) li.className = cls;
+    const ul = $('#log'); ul.prepend(li);
+  }
+  function showErr(el, msg) { el.textContent = msg; el.hidden = !msg; }
+  const fmtUsd = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function toUnits(str, decimals) {
+    const s = String(str).trim();
+    if (!/^\d*\.?\d*$/.test(s) || s === '' || s === '.') throw new Error('Enter a positive number.');
+    const [i, f = ''] = s.split('.');
+    return BigInt(i || '0') * 10n ** BigInt(decimals) + BigInt((f + '0'.repeat(decimals)).slice(0, decimals) || '0');
+  }
+  function sizeToUnits(sziStr, szDec) { return toUnits(sziStr.replace('-', ''), szDec); }
+  function pxTo1e8(px, szDec) {
+    const maxDec = Math.max(0, 6 - szDec);
+    let p = Number(Number(px).toPrecision(5));
+    p = Number(p.toFixed(maxDec));
+    return BigInt(Math.round(p * 10 ** maxDec)) * 10n ** BigInt(8 - maxDec);
+  }
+  const hl = body => fetch(NETS[st.chainId].api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  const dep = () => QNTG_DEPLOYMENTS[st.chainId] || {};
+  const readProvider = () => new ethers.JsonRpcProvider(NETS[st.chainId].rpc, st.chainId, { staticNetwork: true });
+
+  /* ---------- markets ---------- */
+  async function loadMarkets() {
+    try {
+      const [meta, ctxs] = await hl({ type: 'metaAndAssetCtxs' });
+      st.coins = meta.universe.map((u, i) => ({ name: u.name, index: i, szDec: u.szDecimals, maxLev: u.maxLeverage, mark: +ctxs[i].markPx, delisted: u.isDelisted }))
+        .filter(c => !c.delisted && c.mark > 0);
+      const pref = ['BTC', 'ETH', 'SOL', 'HYPE'];
+      const ordered = [...st.coins.filter(c => pref.includes(c.name)).sort((a, b) => pref.indexOf(a.name) - pref.indexOf(b.name)), ...st.coins.filter(c => !pref.includes(c.name)).slice(0, 30)];
+      for (const sel of [$('#tCoin'), $('#gCoin')]) {
+        const keep = sel.value; sel.innerHTML = '';
+        ordered.forEach(c => sel.add(new Option(c.name, c.name)));
+        if (keep && ordered.some(c => c.name === keep)) sel.value = keep;
+      }
+      preview();
+    } catch (e) { log('Could not load Hyperliquid markets: ' + e.message, 'bad'); }
+  }
+  const coin = name => st.coins.find(c => c.name === name);
+
+  /* ---------- network + wallet ---------- */
+  function renderNet() {
+    $$('.seg [data-chain]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.chain === st.chainId)));
+    const f = dep().factory;
+    $('#facAddr').textContent = f || 'Not deployed on this network yet. Run scripts/deploy.js and paste the address into QNTG_DEPLOYMENTS.';
+    $('#netChip').textContent = st.account ? NETS[st.chainId].name : 'Not connected';
+    $('#netChip').classList.toggle('ok', !!st.account);
+  }
+  async function switchChain() {
+    const eth = window.ethereum; if (!eth) return;
+    const n = NETS[st.chainId];
+    try { await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: n.hex }] }); }
+    catch (e) {
+      if (e.code === 4902 || /Unrecognized chain/i.test(e.message || '')) {
+        await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: n.hex, chainName: n.name, rpcUrls: [n.rpc], nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 } }] });
+      } else throw e;
+    }
+  }
+  async function connect() {
+    showErr($('#netErr'), '');
+    if (!window.ethereum) { showErr($('#netErr'), 'No browser wallet found. Install MetaMask or Rabby, then reload this page.'); return; }
+    try {
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      await switchChain();
+      st.provider = new ethers.BrowserProvider(window.ethereum);
+      st.signer = await st.provider.getSigner();
+      st.account = await st.signer.getAddress();
+      $('#acct').textContent = st.account;
+      $('#connectBtn').textContent = 'Connected';
+      if (!$('#wTo').value) $('#wTo').value = st.account;
+      renderNet();
+      log(`Connected ${st.account.slice(0, 6)}…${st.account.slice(-4)} on ${NETS[st.chainId].name}`, 'ok');
+      if (st.vaultAddr) await openVault(st.vaultAddr, st.seed, true);
+    } catch (e) { showErr($('#netErr'), e.shortMessage || e.message || 'Wallet connection failed.'); }
+  }
+  $('#connectBtn').addEventListener('click', connect);
+  $$('.seg [data-chain]').forEach(b => b.addEventListener('click', async () => {
+    st.chainId = +b.dataset.chain; renderNet(); loadMarkets();
+    if (st.account) { try { await switchChain(); st.provider = new ethers.BrowserProvider(window.ethereum); st.signer = await st.provider.getSigner(); } catch (e) { showErr($('#netErr'), e.message); } }
+  }));
+  if (window.ethereum && window.ethereum.on) window.ethereum.on('chainChanged', () => location.reload());
+
+  /* ---------- create / open ---------- */
+  function setTab(which) {
+    const c = which === 'create';
+    $('#tCreate').setAttribute('aria-selected', String(c)); $('#tOpen').setAttribute('aria-selected', String(!c));
+    $('#pCreate').hidden = !c; $('#pOpen').hidden = c;
+  }
+  $('#tCreate').addEventListener('click', () => setTab('create'));
+  $('#tOpen').addEventListener('click', () => setTab('open'));
+
+  $('#genBtn').addEventListener('click', () => {
+    st.pendingSeed = Wots.newSeed();
+    $('#seedOut').textContent = st.pendingSeed;
+    $('#seedBox').hidden = false; $('#savedChk').checked = false; $('#createBtn').disabled = true;
+    $('#genBtn').textContent = 'Generate a different key';
+  });
+  $('#copySeed').addEventListener('click', async () => { try { await navigator.clipboard.writeText(st.pendingSeed); $('#copySeed').textContent = 'Copied'; } catch { $('#copySeed').textContent = 'Select and copy it'; } setTimeout(() => $('#copySeed').textContent = 'Copy key', 1500); });
+  $('#savedChk').addEventListener('change', e => { $('#createBtn').disabled = !e.target.checked; });
+
+  $('#createBtn').addEventListener('click', async () => {
+    const err = $('#vaultErr'); showErr(err, '');
+    if (!st.signer) return showErr(err, 'Connect a wallet first. It pays the gas to create the vault.');
+    if (!dep().factory) return showErr(err, 'The factory isn\'t deployed on this network yet.');
+    const btn = $('#createBtn'); btn.disabled = true; btn.textContent = 'Creating…';
+    try {
+      const pk0 = Wots.publicKeyHash(st.pendingSeed, 0);
+      const f = new ethers.Contract(dep().factory, FACTORY_ABI, st.signer);
+      const tx = await f.createVault(pk0);
+      log(`Create vault sent: ${tx.hash}`);
+      const rc = await tx.wait();
+      const ev = rc.logs.map(l => { try { return f.interface.parseLog(l); } catch { return null; } }).find(x => x && x.name === 'VaultCreated');
+      if (!ev) throw new Error('Vault created, but the event was not found. Check the transaction.');
+      const addr = ev.args.vault;
+      log(`Vault created: ${addr}`, 'ok');
+      try { localStorage.setItem(`qntg:vault:${st.chainId}`, addr); } catch {}
+      await openVault(addr, st.pendingSeed);
+      st.pendingSeed = null; $('#seedBox').hidden = true; $('#genBtn').textContent = 'Generate key';
+    } catch (e) { showErr(err, e.shortMessage || e.message); log('Create failed: ' + (e.shortMessage || e.message), 'bad'); }
+    finally { btn.textContent = 'Create vault'; btn.disabled = !$('#savedChk').checked; }
+  });
+
+  $('#openBtn').addEventListener('click', () => {
+    const addr = $('#openAddr').value.trim(), seed = $('#openSeed').value.trim();
+    const err = $('#vaultErr');
+    if (!ethers.isAddress(addr)) return showErr(err, 'Enter a valid vault address.');
+    if (!Wots.isSeed(seed)) return showErr(err, 'Your key is 0x followed by 64 hex characters.');
+    showErr(err, ''); openVault(ethers.getAddress(addr), seed);
+  });
+
+  async function openVault(addr, seed, quiet) {
+    st.vaultAddr = addr; st.seed = seed;
+    st.vault = new ethers.Contract(addr, VAULT_ABI, st.signer || readProvider());
+    $('#overview').hidden = false; $('#vAddr').textContent = addr;
+    $$('.locked').forEach(el => el.classList.remove('locked'));
+    if (!quiet) log(`Opened vault ${addr.slice(0, 6)}…${addr.slice(-4)}`);
+    await refresh();
+  }
+  $('#copyVault').addEventListener('click', async () => { try { await navigator.clipboard.writeText(st.vaultAddr); $('#copyVault').textContent = 'Copied'; } catch {} setTimeout(() => $('#copyVault').textContent = 'Copy', 1500); });
+
+  /* ---------- state ---------- */
+  async function refresh() {
+    if (!st.vaultAddr) return;
+    const v = new ethers.Contract(st.vaultAddr, VAULT_ABI, readProvider());
+    try {
+      const [nonce, pk] = await Promise.all([v.nonce(), v.pkHash()]);
+      const match = st.seed && Wots.publicKeyHash(st.seed, nonce) === pk;
+      $('#vKey').innerHTML = match ? `<span class="okmsg">Your key matches. Next one-time key is #${nonce}.</span>` : `<span class="err">This key doesn't match key #${nonce}. Check the key, or wait for a pending action to confirm.</span>`;
+      const g = await v.guardConfig();
+      if (g.enabled) {
+        const s = await v.guardStatus().catch(() => null);
+        $('#sGuard').textContent = s ? (s.need ? 'At risk' : 'Armed') : 'Armed';
+      } else $('#sGuard').textContent = 'Off';
+    } catch (e) { $('#vKey').innerHTML = `<span class="err">Couldn't read the vault on ${NETS[st.chainId].name}. Is this the right network?</span>`; }
+    try {
+      const [perp, spot] = await Promise.all([hl({ type: 'clearinghouseState', user: st.vaultAddr }), hl({ type: 'spotClearinghouseState', user: st.vaultAddr })]);
+      const usdc = (spot.balances || []).find(b => b.coin === 'USDC');
+      $('#sSpot').textContent = fmtUsd(usdc ? +usdc.total - +usdc.hold : 0);
+      $('#sPerp').textContent = fmtUsd(perp.marginSummary ? +perp.marginSummary.accountValue : 0);
+      const list = (perp.assetPositions || []).map(a => a.position).filter(p => +p.szi !== 0);
+      const box = $('#posList');
+      if (!list.length) box.innerHTML = '<p class="empty">No open positions.</p>';
+      else {
+        box.innerHTML = '';
+        list.forEach(p => {
+          const long = +p.szi > 0;
+          const row = document.createElement('div'); row.className = 'posrow';
+          row.innerHTML = `<b>${p.coin}</b><span class="pill ${long ? 'long' : 'short'}">${long ? 'Long' : 'Short'}</span><span class="grow">${Math.abs(+p.szi)} @ ${(+p.entryPx).toLocaleString()} · liq ${p.liquidationPx ? (+p.liquidationPx).toLocaleString() : 'none'} · pnl ${fmtUsd(p.unrealizedPnl)}</span>`;
+          const b = document.createElement('button'); b.className = 'btn btn--ghost btn--sm'; b.type = 'button'; b.textContent = 'Close';
+          b.addEventListener('click', () => closePosition(p));
+          row.append(b); box.append(row);
+        });
+      }
+    } catch (e) { log('Could not read the vault\'s Hyperliquid account: ' + e.message, 'bad'); }
+  }
+  $('#refreshBtn').addEventListener('click', refresh);
+  setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+
+  /* ---------- sign + send ---------- */
+  async function run(kind, types, values, label) {
+    if (st.busy) return;
+    if (!st.signer) { log('Connect a wallet first. It pays gas; your PQ key authorises the action.', 'bad'); return; }
+    if (!st.vault || !st.seed) { log('Open a vault first.', 'bad'); return; }
+    st.busy = true; $$('#actions button, #marginCard button, #guardCard button, #wdCard button').forEach(b => b.disabled = true);
+    try {
+      const vault = new ethers.Contract(st.vaultAddr, VAULT_ABI, st.signer);
+      const params = coder.encode(types, values);
+      const nonce = await vault.nonce();
+      const current = await vault.pkHash();
+      if (Wots.publicKeyHash(st.seed, nonce) !== current) throw new Error(`Your key doesn't match the vault's key #${nonce}.`);
+      const next = Wots.publicKeyHash(st.seed, nonce + 1n);
+      const digest = await vault.actionDigest(kind, params, next);
+      // A one-time key must never sign two different messages.
+      const k = `qntg:signed:${st.chainId}:${st.vaultAddr}:${nonce}`;
+      let prev = null; try { prev = localStorage.getItem(k); } catch {}
+      if (prev && prev !== digest) throw new Error(`One-time key #${nonce} already signed a different action that hasn't confirmed. Retry that same action, or wait for it to land. Signing a new one with this key would weaken it.`);
+      try { localStorage.setItem(k, digest); } catch {}
+      const sig = Wots.sign(st.seed, nonce, digest);
+      const tx = await vault.execute(kind, params, sig, next);
+      log(`${label} sent: ${tx.hash}`);
+      await tx.wait();
+      log(`${label} confirmed. Key rotated to #${nonce + 1n}.`, 'ok');
+      setTimeout(refresh, 4000);
+    } catch (e) {
+      log(`${label} failed: ${e.shortMessage || e.reason || e.message}`, 'bad');
+    } finally {
+      st.busy = false; $$('#actions button, #marginCard button, #guardCard button, #wdCard button').forEach(b => b.disabled = false);
+    }
+  }
+
+  /* ---------- trade ---------- */
+  $$('#actions .seg [data-side]').forEach(b => b.addEventListener('click', () => { st.side = b.dataset.side; $$('#actions .seg [data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); preview(); }));
+  function orderFor(c, ntl, slip, isBuy) {
+    const sz = Math.floor((ntl / c.mark) * 10 ** c.szDec) / 10 ** c.szDec;
+    const px = c.mark * (isBuy ? 1 + slip / 100 : 1 - slip / 100);
+    return { sz, px };
+  }
+  function preview() {
+    const c = coin($('#tCoin').value); const ntl = +$('#tNtl').value; const slip = +$('#tSlip').value;
+    if (!c || !(ntl > 0)) { $('#tPreview').textContent = '–'; return; }
+    const isBuy = st.side === 'long'; const o = orderFor(c, ntl, slip, isBuy);
+    $('#tPreview').textContent = o.sz > 0 ? `${isBuy ? 'Buy' : 'Sell'} ${o.sz} ${c.name} at up to ${Number(o.px.toPrecision(5)).toLocaleString()} (mark ${c.mark.toLocaleString()}). Fills immediately or cancels. Max leverage ${c.maxLev}x.` : `Size too small for ${c.name}. Minimum step is ${10 ** -c.szDec} ${c.name}.`;
+  }
+  ['#tCoin', '#tNtl', '#tSlip'].forEach(s => $(s).addEventListener('input', preview));
+  $('#tradeBtn').addEventListener('click', () => {
+    const c = coin($('#tCoin').value); const ntl = +$('#tNtl').value; const slip = +$('#tSlip').value;
+    if (!c || !(ntl > 0) || !(slip > 0)) return log('Pick a market, a size and a slippage above 0.', 'bad');
+    const isBuy = st.side === 'long'; const o = orderFor(c, ntl, slip, isBuy);
+    if (!(o.sz > 0)) return log('Order size rounds to zero. Increase the notional.', 'bad');
+    const sz1e8 = toUnits(o.sz.toFixed(c.szDec), c.szDec) * 10n ** BigInt(8 - c.szDec);
+    run(KIND.ORDER, ['uint32', 'bool', 'uint64', 'uint64', 'bool', 'uint8'], [c.index, isBuy, pxTo1e8(o.px, c.szDec), sz1e8, false, 3], `${isBuy ? 'Long' : 'Short'} ${o.sz} ${c.name}`);
+  });
+  function closePosition(p) {
+    const c = coin(p.coin); if (!c) return log(`Unknown market ${p.coin}.`, 'bad');
+    const long = +p.szi > 0; const isBuy = !long;
+    const px = c.mark * (isBuy ? 1.02 : 0.98);
+    const sz1e8 = sizeToUnits(p.szi, c.szDec) * 10n ** BigInt(8 - c.szDec);
+    run(KIND.ORDER, ['uint32', 'bool', 'uint64', 'uint64', 'bool', 'uint8'], [c.index, isBuy, pxTo1e8(px, c.szDec), sz1e8, true, 3], `Close ${p.coin}`);
+  }
+
+  /* ---------- margin ---------- */
+  function moveUsd(toPerp) {
+    let ntl; try { ntl = toUnits($('#mAmt').value, 6); } catch (e) { return log(e.message, 'bad'); }
+    if (ntl <= 0n) return log('Amount must be more than 0.', 'bad');
+    run(KIND.USD_CLASS, ['uint64', 'bool'], [ntl, toPerp], `Move ${$('#mAmt').value} USDC ${toPerp ? 'spot to perp' : 'perp to spot'}`);
+  }
+  $('#toPerp').addEventListener('click', () => moveUsd(true));
+  $('#toSpot').addEventListener('click', () => moveUsd(false));
+
+  /* ---------- guard ---------- */
+  $('#guardBtn').addEventListener('click', () => {
+    const c = coin($('#gCoin').value); if (!c) return log('Pick a market for the guard.', 'bad');
+    const trig = +$('#gTrig').value, trim = +$('#gTrim').value, slip = +$('#gSlip').value, cool = +$('#gCool').value;
+    if (!(trig >= 1 && trig <= 10)) return log('Trigger must be between 1x and 10x maintenance.', 'bad');
+    if (!(trim >= 0 && trim <= 100) || !(slip >= 0 && slip <= 20) || !(cool >= 0)) return log('Check trim, slippage and cooldown.', 'bad');
+    let top; try { top = toUnits($('#gTop').value || '0', 6); } catch (e) { return log(e.message, 'bad'); }
+    const cfg = [$('#gOn').checked, c.index, c.szDec, c.maxLev, Math.round(trig * 10000), top, Math.round(trim * 100), Math.round(slip * 100), Math.round(cool), ethers.ZeroAddress, 0n];
+    run(KIND.SET_GUARD, ['tuple(bool,uint16,uint8,uint8,uint32,uint64,uint16,uint16,uint32,address,uint96)'], [cfg], `Guard ${$('#gOn').checked ? 'on' : 'off'} for ${c.name}`);
+  });
+
+  /* ---------- withdraw ---------- */
+  $('#wdBtn').addEventListener('click', () => {
+    const to = $('#wTo').value.trim();
+    if (!ethers.isAddress(to)) return log('Enter a valid Hyperliquid address to withdraw to.', 'bad');
+    let wei; try { wei = toUnits($('#wAmt').value, 8); } catch (e) { return log(e.message, 'bad'); }
+    if (wei <= 0n) return log('Amount must be more than 0.', 'bad');
+    run(KIND.SPOT_SEND, ['address', 'uint64', 'uint64'], [ethers.getAddress(to), 0n, wei], `Withdraw ${$('#wAmt').value} USDC`);
+  });
+
+  /* ---------- boot ---------- */
+  try { const saved = localStorage.getItem(`qntg:vault:${st.chainId}`); if (saved) { $('#openAddr').value = saved; setTab('open'); } } catch {}
+  renderNet(); loadMarkets();
+})();
+</script>
+</body>
+</html>

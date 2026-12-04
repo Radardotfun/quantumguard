@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuantumGuard: the post-quantum perp vault on Hyperliquid</title>
+<meta name="description" content="The post-quantum perp vault on Hyperliquid with a built-in liquidation guard. Your account has no private key, answers only to hash-based signatures, and adds its own margin before liquidation.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QuantumGuard: the post-quantum perp vault on Hyperliquid">
+<meta property="og:description" content="The post-quantum perp vault on Hyperliquid with a built-in liquidation guard.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080C18">
+<link rel="icon" type="image/png" href="img/favicon-48.png">
+<link rel="apple-touch-icon" href="img/logo-180.png">
+<meta property="og:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
+<meta name="twitter:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --space:#080C18;--panel:#0E1424;--panel-2:#12192E;--line:#1D253D;--line-2:#2A3555;
+  --text:#EBEFFA;--dim:#9DA8C6;--faint:#6A7696;
+  --star:#8BCEEB;--star-deep:#5FB3DE;--glow:#57D9EE;--glow-wash:rgba(143,224,255,.10);
+  --gold:#FFC56B;--liq:#FF6159;--liq-wash:rgba(255,97,89,.10);
+  --serif:"Newsreader",ui-serif,Georgia,"Times New Roman",serif;
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --max:1200px;--gutter:clamp(20px,4vw,40px);--ease:cubic-bezier(.2,.7,.1,1);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:76px}
+body{margin:0;background:var(--space);background-image:radial-gradient(900px 700px at 90% 8%,rgba(77,121,255,.10),transparent 70%);color:var(--text);font-family:var(--sans);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img,svg,canvas{display:block;max-width:100%}
+a{color:inherit}
+p{margin:0}
+h1,h2,h3{margin:0;font-weight:400}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--glow);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--max);margin-inline:auto;padding-inline:var(--gutter);position:relative;z-index:2}
+.tag{font-size:.9375rem;color:var(--dim)}
+.h2{font-family:var(--serif);font-size:clamp(2.2rem,1.3rem + 3vw,3.9rem);line-height:1.02;letter-spacing:-.02em;max-width:16ch}
+.sub{color:var(--dim);max-width:52ch;font-size:1.0625rem}
+h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01em;line-height:1.1}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:50px;padding:0 1.35em;border-radius:999px;border:1px solid transparent;font:500 .9688rem/1 var(--sans);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .2s var(--ease),border-color .2s var(--ease),transform .12s var(--ease)}
+.btn:active{transform:translateY(1px)}
+.btn--star{background:var(--star);color:#0A0D2A}
+.btn--star:hover{background:#B5E2F5}
+.btn--ghost{border-color:rgba(185,196,255,.35);background:rgba(10,11,20,.35);backdrop-filter:blur(6px)}
+.btn--ghost:hover{border-color:var(--star)}
+.btn--sm{min-height:38px;padding:0 1em;font-size:.875rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto;z-index:50;padding-top:env(safe-area-inset-top,0px);transition:background-color .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.is-solid{background:rgba(8,12,24,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom-color:var(--line)}
+.nav__in{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-size:1.375rem;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+.brand .logo{width:30px;height:30px}
+.nav__links{display:flex;gap:24px}
+.nav__links a{text-decoration:none;color:var(--dim);font-size:.9063rem;padding:6px 0}
+.nav__links a:hover{color:var(--text)}
+.nav__actions{display:flex;gap:10px;align-items:center;margin-left:auto}
+.icon-btn{display:inline-grid;place-items:center;width:38px;height:38px;border:1px solid var(--line-2);border-radius:999px}
+.icon-btn svg{width:14px;height:14px}
+.nav__toggle{display:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:rgba(8,12,24,.5);cursor:pointer;font-size:.875rem}
+@media (max-width:900px){
+  .nav__links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:6px var(--gutter) 18px;background:rgba(8,12,24,.96);border-bottom:1px solid var(--line)}
+  .nav__links.is-open{display:flex}
+  .nav__links a{font-size:1.125rem;color:var(--text);padding:14px 0;border-top:1px solid var(--line)}
+  .nav__toggle{display:inline-flex;align-items:center}
+  .nav__actions .btn--star{display:none}
+}
+
+/* hero: black hole image + light, compositor-only motion */
+.hero__art{position:absolute;inset:7vh 0 -7vh;z-index:0;-webkit-mask:linear-gradient(180deg,transparent,#000 9%);mask:linear-gradient(180deg,transparent,#000 9%);transform-origin:50% 32%;animation:drift 28s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.045)}}
+.bh-disk{position:absolute;left:var(--cx,50%);top:var(--cy,30%);width:calc(var(--rd,560px) * 2);height:calc(var(--rd,560px) * 2);transform:translate(-50%,-50%) scaleY(.15);pointer-events:none}
+.bh-disk i{position:absolute;inset:0;border-radius:50%;opacity:.8;will-change:transform;
+  background:conic-gradient(from 0deg,rgba(205,220,255,0) 0deg,rgba(205,220,255,.7) 16deg,rgba(205,220,255,0) 38deg,rgba(130,159,255,0) 84deg,rgba(130,159,255,.55) 108deg,rgba(130,159,255,0) 134deg,rgba(150,190,255,0) 196deg,rgba(150,190,255,.65) 218deg,rgba(150,190,255,0) 242deg,rgba(160,180,255,0) 286deg,rgba(160,180,255,.5) 310deg,rgba(160,180,255,0) 334deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 24%,#000 34%,#000 62%,transparent 98%);mask:radial-gradient(closest-side,transparent 24%,#000 34%,#000 62%,transparent 98%);
+  animation:spin 11s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bh-ring{position:absolute;left:var(--cx,50%);top:var(--cy,30%);width:calc(var(--rs,120px) * 2.15);height:calc(var(--rs,120px) * 2.15);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;will-change:opacity,transform;
+  box-shadow:0 0 0 1.5px rgba(214,222,255,.7),0 0 26px 6px rgba(110,147,255,.55),inset 0 0 22px 2px rgba(150,190,255,.35);
+  animation:breathe 4.8s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.3;transform:translate(-50%,-50%) scale(.98)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}
+.tw{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(190,200,255,.9);opacity:0;animation:twinkle 5s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:1;transform:scale(1.3)}}
+.hero__art.is-off,.hero__art.is-off *{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.hero__art,.hero__art *{animation:none!important}.tw{opacity:.6}}
+
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#080C18}
+.hero__img,.hero__img img{position:absolute;inset:0;width:100%;height:100%}
+.hero__img{display:block}
+.hero__img::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 32%,rgba(70,109,235,.20),transparent 72%),rgba(24,42,100,.20);mix-blend-mode:screen;pointer-events:none}
+.hero__img img{object-fit:cover;object-position:50% 42%;animation:heroIn 1.6s var(--ease) both}
+@keyframes heroIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.hero__shade{position:absolute;inset:auto 0 0;height:66%;background:linear-gradient(180deg,transparent,rgba(8,12,24,.82) 42%,var(--space));z-index:1;pointer-events:none}
+.pins{position:absolute;inset:0;z-index:2;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-50%);font-family:var(--mono);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;color:#DCE4FF;padding:7px 12px;border-radius:8px;border:1px solid rgba(185,196,255,.35);background:rgba(8,10,30,.55);backdrop-filter:blur(6px);white-space:nowrap;animation:pinIn .8s var(--ease) both}
+.pin:nth-child(1){animation-delay:.7s}.pin:nth-child(2){animation-delay:.85s}.pin:nth-child(3){animation-delay:1s}
+@keyframes pinIn{from{opacity:0;margin-top:8px}to{opacity:1;margin-top:0}}
+.pin::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--glow);box-shadow:0 0 10px var(--glow);margin-right:8px;vertical-align:1px}
+.hero__body{position:relative;z-index:3;padding-block:140px clamp(96px,15vh,190px)}
+.brandline{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:20px}
+.brandline b{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01em}
+.hero h1{font-family:var(--serif);font-weight:380;font-size:clamp(2.2rem,1.1rem + 3vw,3.9rem);line-height:1.02;letter-spacing:-.025em;max-width:22ch;text-shadow:0 2px 30px rgba(8,12,24,.6)}
+.echo{font-family:var(--serif);font-weight:380;font-size:clamp(2.6rem,1.2rem + 4vw,5rem);line-height:.98;letter-spacing:-.03em;color:var(--star);text-shadow:0 0 40px rgba(143,155,255,.35);margin-top:clamp(14px,2vw,26px)}
+.lead{font-size:clamp(1.0625rem,1rem + .35vw,1.25rem);color:#C9CDE0;max-width:52ch;line-height:1.55}
+.row-cta{display:grid;gap:22px;margin-top:26px;align-items:end}
+@media (min-width:900px){.row-cta{grid-template-columns:minmax(0,1fr) auto}}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+@media (max-width:760px){
+  .pins,.brandline,.hero .lead{display:none}
+  .hero__body{padding-block:24px 84px}
+  .hero__art{inset:5vh 0 -5vh}
+  .hero h1{font-size:clamp(1.85rem,1.1rem + 3.6vw,2.4rem);line-height:1.06}
+  .echo{font-size:clamp(2.3rem,1.4rem + 4vw,3rem);margin-top:10px}
+  .row-cta{margin-top:22px}
+  .hero .ctas{display:grid;grid-template-columns:1fr 1fr}
+  .hero__img img{object-position:50% 30%}
+}
+
+/* sections */
+.section{padding-block:clamp(88px,11vw,150px);position:relative;background:radial-gradient(70% 55% at 90% 0%,rgba(77,121,255,.08),transparent 70%)}
+.section:nth-of-type(odd){background:radial-gradient(60% 50% at 0% 100%,rgba(80,100,255,.07),transparent 70%)}
+.head{display:grid;gap:18px;margin-bottom:clamp(36px,5vw,60px)}
+@media (min-width:960px){.head{grid-template-columns:1.1fr .9fr;align-items:end;gap:56px}}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease),transform .9s var(--ease)}
+.reveal.is-in{opacity:1;transform:none}
+
+/* compare */
+.cmp{border:1px solid var(--line-2);border-radius:16px;overflow:hidden;background:rgba(10,11,20,.6)}
+.cmp table{width:100%;border-collapse:collapse}
+.cmp th{font-weight:500;font-size:.875rem;color:var(--dim);text-align:left;padding:18px 20px;border-bottom:1px solid var(--line)}
+.cmp td{padding:18px 20px;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp tr:last-child td{border-bottom:0}
+.cmp td:first-child{color:#C9CDE0;width:26%}
+.cmp td.old{font-size:.9375rem;color:var(--dim)}
+.cmp td.old span{background:linear-gradient(rgba(255,97,89,.85),rgba(255,97,89,.85)) 0 58%/0% 1.5px no-repeat;transition:background-size .7s var(--ease),color .7s var(--ease);transition-delay:var(--d,0s)}
+.cmp.is-in td.old span{background-size:100% 1.5px;color:var(--faint)}
+.cmp td.new,.cmp th.new{background:rgba(143,155,255,.06)}
+.cmp td.new{font-size:.9375rem;color:var(--star)}
+.cmp td.new span{display:inline-block;opacity:0;transform:translateX(-8px);transition:opacity .6s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--d,0s) + .45s)}
+.cmp.is-in td.new span{opacity:1;transform:none}
+.cmp tr:nth-child(2){--d:.18s}.cmp tr:nth-child(3){--d:.36s}.cmp tr:nth-child(4){--d:.54s}.cmp tr:nth-child(5){--d:.72s}
+@media (max-width:720px){
+  .cmp thead{display:none}
+  .cmp tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+  .cmp tr:last-child{border-bottom:0}
+  .cmp td{border:0;padding:12px 16px}
+  .cmp td:first-child{grid-column:1/-1;width:auto;padding-bottom:0;font-weight:500}
+}
+
+/* live chart */
+.chart{position:relative;margin:0}
+.chart canvas{width:100%;height:clamp(250px,30vw,400px)}
+.chart__fail{position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-family:var(--mono);font-size:.875rem}
+.replay{padding-block:16px 0;color:var(--dim);font-size:.9375rem;max-width:88ch}
+.replay b{color:var(--text);font-weight:500}
+.r{color:var(--liq)}.g{color:var(--glow)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:40px}
+@media (min-width:860px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{border-top:1px solid var(--line-2);padding:14px 0 18px}
+.stat dt{font-size:.875rem;color:var(--dim)}
+.stat dd{margin:8px 0 0;font-family:var(--serif);font-size:clamp(1.75rem,1.2rem + 1.6vw,2.5rem);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
+.up{color:var(--glow)}.down{color:var(--liq)}
+
+/* how it works */
+.split{display:grid;gap:clamp(28px,5vw,72px);align-items:center;width:100%}
+@media (min-width:980px){.split{grid-template-columns:.95fr 1.05fr}}
+.vcard{position:relative;border-radius:20px;padding:26px;border:1px solid rgba(143,224,255,.5);background:linear-gradient(160deg,rgba(40,65,130,.55),rgba(10,11,20,.85) 55%),var(--panel);box-shadow:0 0 0 1px rgba(143,224,255,.18),0 40px 140px -30px rgba(110,153,255,.5);max-width:460px;width:100%;margin-inline:auto;overflow:hidden}
+.vcard::before{content:"";position:absolute;inset:-40% -30% auto auto;width:70%;height:90%;background:radial-gradient(closest-side,rgba(143,224,255,.25),transparent);pointer-events:none}
+.vcard__top{display:flex;justify-content:space-between;align-items:center;font-size:.875rem;color:var(--glow)}
+.vcard__no{font-family:var(--serif);font-size:1.25rem;letter-spacing:0;text-transform:none;color:var(--text)}
+.vcard__pos{font-family:var(--serif);font-size:clamp(2rem,1.5rem + 2vw,3rem);letter-spacing:-.02em;margin:20px 0 16px}
+.vcard dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin:0}
+.vcard dt{font-size:.875rem;color:var(--dim)}
+.vcard dd{margin:2px 0 0;font-size:1.0625rem}
+.vcard dd.none{color:var(--glow)}
+.vcard__foot{margin-top:20px;padding-top:14px;border-top:1px solid var(--line-2);font-size:.8125rem;color:var(--dim)}
+.steps{list-style:none;margin:26px 0 0;padding:0;display:grid}
+.steps li{display:grid;gap:6px;padding:18px 0;border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps p{color:var(--dim)}
+
+/* rules */
+.rules-sec{background:#080C18}
+.rules-sec::before{content:"";position:absolute;inset:0;background:url(img/nebula.webp) center/cover no-repeat;opacity:.9}
+.rules-sec::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--space),rgba(8,12,24,.2) 22%,rgba(8,12,24,.2) 78%,var(--space));pointer-events:none}
+.rgrid{display:grid;gap:14px}
+@media (min-width:760px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rule{border:1px solid rgba(185,196,255,.24);border-radius:20px;padding:clamp(22px,3vw,32px);background:rgba(6,8,24,.62);backdrop-filter:blur(8px);display:grid;gap:12px;align-content:start}
+.rule__n{font-family:var(--serif);font-size:clamp(2rem,1.5rem + 1.6vw,2.8rem);letter-spacing:-.02em;color:var(--star);line-height:1}
+.rule h3{font-size:clamp(1.6rem,1.2rem + 1.2vw,2.2rem)}
+.rule p{color:#C3C8DE}
+
+/* guard demo */
+.gauge__h{font-size:.9375rem;color:var(--dim)}
+.health{display:grid;gap:14px}
+@media (min-width:760px){.health{grid-template-columns:1fr 1fr}}
+.gauge{border:1px solid var(--line-2);border-radius:16px;padding:20px;background:var(--panel);display:grid;gap:12px;transition:border-color .4s,background .4s}
+.gauge.is-on{border-color:rgba(143,224,255,.4);background:linear-gradient(180deg,rgba(143,224,255,.06),var(--panel))}
+.gauge.is-dead{border-color:rgba(255,97,89,.45);background:linear-gradient(180deg,rgba(255,97,89,.07),var(--panel))}
+.gauge__h{display:flex;justify-content:space-between;align-items:baseline}
+.gauge__pct{font-family:var(--serif);font-size:clamp(2.6rem,1.8rem + 3vw,4.5rem);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--glow);transition:width .2s linear}
+.bar.is-hot i{background:var(--liq)}
+.gauge__s{color:var(--dim);font-size:.9375rem;min-height:3em}
+.slider{display:grid;gap:10px;margin:0 0 18px;max-width:640px}
+.slider label{display:flex;justify-content:space-between;align-items:baseline;font-size:.9375rem;color:var(--dim)}
+.slider label b{color:var(--liq);font-weight:500}
+.slider input{width:100%;accent-color:#FF6159}
+.btcbig{font-family:var(--serif);font-size:clamp(1.6rem,1.2rem + 1.4vw,2.4rem);letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums;margin-left:8px}
+@media (max-width:759px){.gauge{padding:16px}.gauge__s{min-height:0}.gauge__pct{font-size:2.6rem}}
+.trio{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:0}
+@media (min-width:900px){.trio{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}}
+.trio li{padding:20px 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.trio p{color:var(--dim);font-size:.9688rem}
+.caveat{margin-top:22px;color:var(--faint);font-size:.9063rem;max-width:76ch}
+
+/* terminal scanner */
+.term{border:1px solid var(--line-2);border-radius:20px;background:var(--panel);overflow:hidden}
+.term__bar{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.78rem;color:var(--dim)}
+.term__bar .tdots{display:flex;gap:6px}
+.term__bar .tdots i{width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+.term__bar .tdots i:first-child{background:var(--liq)}
+.term__bar .tdots i:last-child{background:var(--glow)}
+.term__bar .right{margin-left:auto;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term__body{padding:clamp(18px,2.4vw,28px)}
+.tabs{display:inline-flex;padding:3px;border:1px solid var(--line-2);border-radius:999px;gap:3px;background:var(--space)}
+.tabs button{border:0;background:transparent;padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--dim);font-size:.875rem;font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-2)}
+.controls{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between;margin-bottom:22px}
+.wick{display:flex;align-items:center;gap:10px;font-size:.875rem;color:var(--dim)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 12px;cursor:pointer;font-family:var(--mono);font-size:.8125rem;color:var(--dim)}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button[aria-pressed="true"]{background:var(--glow-wash);color:var(--glow)}
+.form{display:grid;gap:12px;margin-bottom:22px}
+.form--trade{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:860px){.form--trade{grid-template-columns:1.1fr 1fr 1fr .9fr 1.1fr}}
+@media (max-width:859px){.form--trade .field:last-child{grid-column:1/-1}}
+.field{display:grid;gap:6px;min-width:0}
+.field label,.field .lbl{font-size:.875rem;color:var(--dim)}
+.field input,.field select{width:100%;min-height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--space);font-size:.9375rem;font-variant-numeric:tabular-nums}
+.field input:focus,.field select:focus{outline:none;border-color:var(--star-deep)}
+.field select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px;background-repeat:no-repeat}
+.side{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;min-height:46px}
+.side button{border:0;background:var(--space);cursor:pointer;font-weight:500;font-size:.9063rem;color:var(--dim)}
+.side button+button{border-left:1px solid var(--line-2)}
+.side button[aria-pressed="true"][data-side="long"]{background:var(--glow-wash);color:var(--glow)}
+.side button[aria-pressed="true"][data-side="short"]{background:var(--liq-wash);color:var(--liq)}
+.form--scan{grid-template-columns:1fr auto}
+.err{color:var(--liq);font-size:.875rem;margin:-10px 0 18px}
+.prompt{font-family:var(--mono);font-size:.8438rem;color:var(--dim);margin-bottom:14px;overflow-wrap:anywhere}
+.prompt .u{color:var(--star)}.prompt .c{color:var(--text)}
+.out{display:grid;gap:14px}
+.rec{border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25);overflow:hidden}
+.rec__top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.rec__coin{font-weight:600;font-size:1.0625rem}
+.pill{font-size:.8125rem;padding:3px 8px;border-radius:6px;border:1px solid var(--line-2);color:var(--dim)}
+.pill--long{color:var(--glow);border-color:rgba(143,224,255,.35)}
+.pill--short{color:var(--liq);border-color:rgba(255,97,89,.35)}
+.rec__ntl{margin-left:auto;font-size:.875rem;color:var(--dim)}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:12px 16px;border-top:1px solid var(--line);font-size:.9375rem}
+.row:first-child{border-top:0}
+.row dt{font-size:.875rem;color:var(--dim);padding-top:1px}
+.row dd{margin:0;color:#D3D7E6;min-width:0}
+.row dd b{color:var(--text);font-weight:500}
+.row a{color:var(--glow);text-underline-offset:3px}
+.kv{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:.9375rem}
+.kv span{white-space:nowrap}.kv em{font-style:normal;color:var(--faint);margin-right:6px}
+.dist{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.meter{flex:1 1 160px;max-width:320px;height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:inherit;background:var(--glow);transition:width .5s var(--ease)}
+.meter.is-hot i{background:var(--liq)}
+.note{color:var(--faint);font-size:.8125rem;margin-top:6px}
+.more{font-family:var(--mono);font-size:.8125rem;color:var(--faint);padding:4px 2px}
+.empty{padding:28px 16px;text-align:center;color:var(--dim);border:1px dashed var(--line-2);border-radius:12px}
+@media (max-width:560px){.row{grid-template-columns:1fr;gap:4px}.term__bar .right{display:none}}
+
+/* token */
+.tokenlogo{width:96px;height:96px;margin-bottom:22px;filter:drop-shadow(0 0 24px rgba(87,217,238,.35))}
+.token{display:grid;gap:clamp(32px,5vw,64px)}
+@media (min-width:1000px){.token{grid-template-columns:1.1fr .9fr;align-items:start}}
+.tlist{list-style:none;margin:0;padding:0}
+.tlist li{display:grid;gap:6px;padding:22px 0;border-top:1px solid var(--line)}
+.tlist li:last-child{border-bottom:1px solid var(--line)}
+.tlist p{color:var(--dim)}
+.ca{border:1px solid rgba(185,196,255,.28);border-radius:20px;background:linear-gradient(160deg,rgba(30,46,90,.4),var(--panel) 60%);padding:clamp(22px,3vw,32px);display:grid;gap:18px}
+.ca__addr{display:flex;align-items:center;gap:10px;border:1px solid var(--line-2);background:var(--space);border-radius:12px;padding:10px 10px 10px 14px}
+.ca__addr code{flex:1;min-width:0;font-family:var(--mono);font-size:.8438rem;overflow-wrap:anywhere}
+.ca p{color:var(--dim);font-size:.9063rem}
+.ca dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0;font-size:.9375rem}
+.ca dt{color:var(--dim);font-size:.875rem;padding-top:1px}
+.ca dd{margin:0}
+
+/* faq */
+.faq{max-width:860px}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 0;font-family:var(--serif);font-size:1.375rem}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:0 0 12px;height:12px;background:linear-gradient(var(--dim),var(--dim)) center/100% 1.5px no-repeat,linear-gradient(var(--dim),var(--dim)) center/1.5px 100% no-repeat;transition:transform .3s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 0 24px;color:var(--dim);max-width:66ch}
+
+/* final + footer */
+.final{padding-block:clamp(120px,14vw,200px);position:relative;overflow:hidden;background:#080C18}
+.final::before{content:"";position:absolute;inset:0;background:url(img/nebula.webp) 30% 50%/cover no-repeat;transform:scaleX(-1);opacity:.85}
+.final::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--space),transparent 30%,transparent 70%,var(--space));z-index:1;pointer-events:none}
+.final h2{font-family:var(--serif);font-size:clamp(2.6rem,1.2rem + 5vw,5.6rem);line-height:.98;letter-spacing:-.03em;max-width:14ch}
+.final .ctas{margin-top:34px}
+.foot{border-top:1px solid var(--line);padding-block:36px calc(36px + env(safe-area-inset-bottom,0px));color:var(--faint);font-size:.875rem;position:relative;z-index:2}
+.foot__top{display:flex;flex-wrap:wrap;gap:18px 36px;align-items:center;justify-content:space-between}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+.foot nav a{text-decoration:none}.foot nav a:hover{color:var(--text)}
+.foot__legal{margin-top:24px;max-width:84ch;font-size:.8125rem;line-height:1.6}
+
+/* mobile polish */
+@media (max-width:760px){
+  :root{--gutter:16px}
+  .section{padding-block:68px}
+  .head{gap:12px;margin-bottom:28px}
+  .h2{font-size:clamp(1.85rem,1.2rem + 3vw,2.4rem)}
+  .sub{font-size:1rem}
+  h3{font-size:1.35rem}
+  .cmp{margin-inline:-6px}
+  .cmp tr{display:grid;grid-template-columns:1fr;padding:14px 0;border-bottom:1px solid var(--line)}
+  .cmp td,.cmp tr.us td{padding:2px 16px;border:0;width:auto!important;background:none}
+  .cmp td:first-child{order:0;font-size:.875rem;color:var(--dim);font-weight:400;padding-bottom:4px}
+  .cmp td.new{order:1;font-family:var(--sans);font-size:1.0625rem;color:var(--star)}
+  .cmp td.old{order:2;font-size:.8125rem;padding-top:4px}
+
+  .vcard{padding:20px}
+  .steps li{padding-block:14px}
+  .rule{padding:20px}
+  .gauge{padding:16px}
+  .term{margin-inline:-6px;border-radius:14px}
+  .term__body{padding:16px 14px}
+  .term__bar{padding:10px 14px}
+  .controls{gap:12px;margin-bottom:16px}
+  .tabs{width:100%}
+  .tabs button{flex:1}
+  .prompt{display:none}
+  .rec__top{padding:12px 14px}
+  .row{padding:10px 14px}
+  .note{font-size:.75rem}
+  .stats{margin-top:28px}
+  .stat dd{font-size:1.6rem}
+  .final{padding-block:96px}
+  .faq summary{font-size:1.2rem;padding:18px 0}
+}
+@media (prefers-reduced-motion:reduce){.reveal,.cmp td span{transition:none!important}.pin,.hero__img img{animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap nav__in">
+    <a class="brand" href="#top" aria-label="QuantumGuard, back to top">
+      <img class="logo" src="img/logo-128.webp" width="30" height="30" alt="">
+      <span>QuantumGuard</span>
+    </a>
+    <nav class="nav__links" id="navlinks" aria-label="Primary">
+      <a href="app.html">App</a>
+      <a href="#how">How it works</a>
+      <a href="#guard">Guard</a>
+      <a href="#scanner">Scanner</a>
+      <a href="#token">$QNTG</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav__actions">
+      <a class="icon-btn" href="#" data-social="x" hidden aria-label="QuantumGuard on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20z"/></svg></a>
+      <a class="btn btn--star btn--sm" href="app.html">Open the app</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="navlinks">Menu</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="hero__art" aria-hidden="true">
+      <picture class="hero__img">
+        <source media="(max-aspect-ratio: 4/5)" srcset="img/blackhole-tall.webp" width="900" height="1600">
+        <img src="img/blackhole-wide.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
+      </picture>
+      <div class="bh-disk"><i></i></div>
+      
+      <span class="tw" style="left:89.0%;top:31.1%;animation-delay:3.0s;animation-duration:5.6s"></span>
+      <span class="tw" style="left:21.0%;top:33.6%;animation-delay:3.8s;animation-duration:6.3s"></span>
+      <span class="tw" style="left:12.7%;top:22.4%;animation-delay:0.5s;animation-duration:6.3s"></span>
+      <span class="tw" style="left:67.8%;top:8.3%;animation-delay:5.9s;animation-duration:6.9s"></span>
+      <span class="tw" style="left:18.5%;top:6.8%;animation-delay:3.2s;animation-duration:3.7s"></span>
+      <span class="tw" style="left:21.5%;top:19.1%;animation-delay:0.2s;animation-duration:5.1s"></span>
+      <span class="tw" style="left:44.5%;top:51.5%;animation-delay:3.1s;animation-duration:5.7s"></span>
+      <span class="tw" style="left:95.8%;top:59.8%;animation-delay:5.0s;animation-duration:6.0s"></span>
+      <span class="tw" style="left:30.6%;top:9.8%;animation-delay:4.6s;animation-duration:4.9s"></span>
+      <span class="tw" style="left:81.9%;top:26.9%;animation-delay:5.7s;animation-duration:6.5s"></span>
+      <span class="tw" style="left:4.1%;top:17.3%;animation-delay:5.5s;animation-duration:5.1s"></span>
+      <span class="tw" style="left:94.2%;top:27.5%;animation-delay:0.4s;animation-duration:5.7s"></span>
+    </div>
+    <div class="hero__shade"></div>
+    <div class="wrap hero__body">
+      <h1 id="hero-title">The post-quantum perp vault on Hyperliquid with a built-in liquidation guard.</h1>
+      <div class="row-cta">
+        <div class="ctas"><a class="btn btn--star" href="app.html">Open the app</a><a class="btn btn--ghost" href="#token" data-buy>Buy $QNTG</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2 class="h2" id="why-title">No key to break.</h2>
+        <p class="sub">Your perps live in a vault with no private key. It only obeys one-time hash signatures, and adds margin before you get liquidated.</p>
+      </div>
+      <div class="cmp" id="cmp">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Normal wallet</th><th scope="col" class="new">QuantumGuard vault</th></tr></thead>
+          <tbody>
+            <tr><td>Private key</td><td class="old"><span>Exists</span></td><td class="new"><span>None</span></td></tr>
+            <tr><td>Public key</td><td class="old"><span>Exposed after one trade</span></td><td class="new"><span>Nothing to expose</span></td></tr>
+            <tr><td>Signatures</td><td class="old"><span>ECDSA, quantum-breakable</span></td><td class="new"><span>Hash-based, one-time</span></td></tr>
+            <tr><td>Near liquidation</td><td class="old"><span>You find out after</span></td><td class="new"><span>Guard adds margin</span></td></tr>
+            <tr><td>Backdoors</td><td class="old"><span>API wallets</span></td><td class="new"><span>None</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="wrap split">
+      <article class="vcard reveal" aria-label="Example vault">
+        <div class="vcard__top"><span class="vcard__no">Vault 0007</span><span class="vcard__state">Guarded</span></div>
+        <p class="vcard__pos">Long 0.25 BTC</p>
+        <dl>
+          <div><dt>Private key</dt><dd class="none">None</dd></div>
+          <div><dt>Reserve</dt><dd>600 USDC</dd></div>
+          <div><dt>Guard</dt><dd>Armed</dd></div>
+          <div><dt>BTC</dt><dd id="vcMark">–</dd></div>
+        </dl>
+      </article>
+      <div class="reveal">
+                <h2 class="h2" id="how-title" style="margin-top:14px">Your signature is the only way in.</h2>
+        <ol class="steps">
+          <li><h3>Create a vault.</h3><p>Make a post-quantum key in your browser.</p></li>
+          <li><h3>Fund it and trade.</h3><p>Send USDC, then trade perps from the app.</p></li>
+          <li><h3>Arm the guard.</h3><p>Set a trigger. Keepers do the rest.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section rules-sec" id="rules" aria-labelledby="rules-title">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2 class="h2" id="rules-title">Four rules, enforced by the contract.</h2>
+      </div>
+      <div class="rgrid">
+        <div class="rule reveal"><span class="rule__n">01</span><h3>No private key.</h3><p>A contract owns the account. Nothing to steal or crack.</p></div>
+        <div class="rule reveal"><span class="rule__n">02</span><h3>Every key signs once.</h3><p>Each action uses a fresh one-time key. No replays.</p></div>
+        <div class="rule reveal"><span class="rule__n">03</span><h3>No backdoors.</h3><p>No API wallets, no raw actions.</p></div>
+        <div class="rule reveal"><span class="rule__n">04</span><h3>Anyone can save you.</h3><p>Any keeper can trigger the guard. It only moves your own reserve.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="guard" aria-labelledby="guard-title">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2 class="h2" id="guard-title">The guard moves first.</h2>
+        <p class="sub">10x BTC long, $1,000 margin, $600 reserve. Drag to crash the price.</p>
+      </div>
+      <div class="slider">
+        <label for="drop"><span>BTC<span class="btcbig" id="btcPx">$60,000</span></span><b id="dropOut">−0.0%</b></label>
+        <input id="drop" type="range" min="0" max="18" step="0.1" value="10">
+      </div>
+      <div class="health">
+        <div class="gauge is-on" id="gOn">
+          <p class="gauge__h">With guard</p>
+          <p class="gauge__pct" id="gOnPct">–</p>
+          <div class="bar"><i id="gOnBar"></i></div>
+          <p class="gauge__s" id="gOnS">–</p>
+        </div>
+        <div class="gauge" id="gOff">
+          <p class="gauge__h">Without guard</p>
+          <p class="gauge__pct" id="gOffPct">–</p>
+          <div class="bar"><i id="gOffBar"></i></div>
+          <p class="gauge__s" id="gOffS">–</p>
+        </div>
+      </div>
+      <p class="caveat">Fast moves or an empty reserve can still end in liquidation.</p>
+    </div>
+  </section>
+
+  <section class="section" id="live" aria-labelledby="live-title">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2 class="h2" id="live-title">Today's liquidations, live.</h2>
+      </div>
+    </div>
+    <figure class="chart">
+      <canvas id="heroChart" role="img" aria-label="Bitcoin price over the last 24 hours on Hyperliquid, with the liquidation price of a 10x position opened 24 hours ago and the level a QuantumGuard reserve would have held."></canvas>
+      <p class="chart__fail" id="chartFail" hidden>Couldn't reach Hyperliquid. Refresh to try again.</p>
+      <figcaption class="wrap replay" id="replay" aria-live="polite">Loading the last 24 hours from Hyperliquid…</figcaption>
+    </figure>
+    <div class="wrap">
+      <dl class="stats" aria-label="Live Bitcoin market on Hyperliquid">
+        <div class="stat"><dt>BTC mark</dt><dd id="sMark">–</dd></div>
+        <div class="stat"><dt>24h change</dt><dd id="sChg">–</dd></div>
+        <div class="stat"><dt>Open interest</dt><dd id="sOi">–</dd></div>
+        <div class="stat"><dt>24h volume</dt><dd id="sVol">–</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section" id="scanner" aria-labelledby="scan-title">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2 class="h2" id="scan-title">Check any address.</h2>
+        <p class="sub">See how close any Hyperliquid position is to liquidation.</p>
+      </div>
+      <div class="term">
+        <span id="termLive" hidden></span>
+        <div class="term__body">
+          <div class="controls">
+            <div class="tabs" role="tablist" aria-label="Scanner mode">
+              <button type="button" role="tab" id="tabTrade" aria-selected="true" aria-controls="paneTrade">Enter a trade</button>
+              <button type="button" role="tab" id="tabScan" aria-selected="false" aria-controls="paneScan">Scan an address</button>
+            </div>
+            <div class="wick">
+              <span id="wickLbl">Survive a drop of</span>
+              <div class="seg" role="group" aria-labelledby="wickLbl">
+                <button type="button" data-wick="0.1" aria-pressed="false">10%</button>
+                <button type="button" data-wick="0.2" aria-pressed="true">20%</button>
+                <button type="button" data-wick="0.3" aria-pressed="false">30%</button>
+              </div>
+            </div>
+          </div>
+          <div id="paneTrade" role="tabpanel" aria-labelledby="tabTrade">
+            <form class="form form--trade" id="tradeForm" novalidate>
+              <div class="field"><label for="fCoin">Market</label><select id="fCoin"></select></div>
+              <div class="field"><span class="lbl" id="sideLbl">Side</span>
+                <div class="side" role="group" aria-labelledby="sideLbl">
+                  <button type="button" data-side="long" aria-pressed="true">Long</button>
+                  <button type="button" data-side="short" aria-pressed="false">Short</button>
+                </div>
+              </div>
+              <div class="field"><label for="fMargin">Margin (USDC)</label><input id="fMargin" type="number" inputmode="decimal" min="1" step="any" value="500"></div>
+              <div class="field"><label for="fLev">Leverage</label><input id="fLev" type="number" inputmode="numeric" min="1" step="1" value="10"></div>
+              <div class="field"><label for="fEntry">Entry price</label><input id="fEntry" type="number" inputmode="decimal" min="0" step="any" placeholder="Mark price"></div>
+            </form>
+            <p class="err" id="tradeErr" hidden></p>
+          </div>
+          <div id="paneScan" role="tabpanel" aria-labelledby="tabScan" hidden>
+            <form class="form form--scan" id="scanForm" novalidate>
+              <div class="field"><label for="fAddr">Hyperliquid address</label><input id="fAddr" type="text" spellcheck="false" autocomplete="off" placeholder="0x…" aria-describedby="scanErr"></div>
+              <div class="field"><span class="lbl" aria-hidden="true">&nbsp;</span><button class="btn btn--star" type="submit" id="scanBtn" style="min-height:46px">Scan</button></div>
+            </form>
+            <p class="err" id="scanErr" hidden></p>
+          </div>
+          <p class="prompt" id="prompt" hidden><span class="u">qntg</span> <span class="c">$ guard</span></p>
+          <div class="out" id="out" aria-live="polite"></div>
+          <p class="note">Reads public Hyperliquid data in your browser. Nothing is stored.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="token" aria-labelledby="token-title">
+    <div class="wrap token">
+      <div class="reveal">
+        <img class="tokenlogo" src="img/logo-320.webp" width="96" height="96" alt="$QNTG logo: the letter Q drawn as a black hole">
+                <h2 class="h2" id="token-title" style="margin-top:14px">The QuantumGuard token.</h2>
+        <ul class="tlist" style="margin-top:30px">
+          <li><h3>On Solana.</h3><p>Launching on Stonk. Only trust the address on this page.</p></li>
+          <li><h3>Separate from the vault.</h3><p>You don't need it to use the vault.</p></li>
+          <li><h3>Utility later.</h3><p>Announced here first. No promise of returns.</p></li>
+        </ul>
+      </div>
+      <aside class="ca reveal" aria-labelledby="ca-title">
+        <p class="tag" id="ca-title">Contract address</p>
+        <div class="ca__addr"><code id="caAddr">Announced at launch</code><button class="btn btn--ghost btn--sm" type="button" id="caCopy" disabled>Copy</button></div>
+        <p>Only trust the address shown here and on our official X. Anything posted before launch is fake.</p>
+        <dl><dt>Ticker</dt><dd>$QNTG</dd><dt>Chain</dt><dd id="caChain">Solana</dd></dl>
+        <a class="btn btn--star" href="app.html" id="caBuy">Open the app</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <div class="head reveal"><h2 class="h2" id="faq-title">Questions.</h2></div>
+      <div class="faq">
+        <details><summary>Is this liquidation insurance?</summary><p>No. The guard spends your own reserve to keep a position alive.</p></details>
+        <details><summary>Is my account quantum-proof?</summary><p>Your vault has no private key and only accepts hash-based signatures. Hyperliquid itself still uses classic cryptography.</p></details>
+        <details><summary>Is the vault live?</summary><p>Not yet. It launches on HyperEVM soon. The contracts are unaudited.</p></details>
+        <details><summary>What if I lose my post-quantum key?</summary><p>Nobody can move the funds, including us. Save it.</p></details>
+        <details><summary>What is $QNTG?</summary><p>A Solana memecoin for the QuantumGuard community. No promise of value or returns.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" id="final" aria-labelledby="final-title">
+    <div class="wrap">
+      <h2 id="final-title" class="reveal">Trade from an account with no key to crack.</h2>
+      <div class="ctas"><a class="btn btn--star" href="app.html">Open the app</a><a class="btn btn--ghost" href="#token" data-buy>Buy $QNTG</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__top">
+      <a class="brand" href="#top" aria-label="QuantumGuard, back to top"><img class="logo" src="img/logo-128.webp" width="30" height="30" alt=""><span>QuantumGuard</span></a>
+      <nav aria-label="Footer"><a href="app.html">App</a><a href="#how">How it works</a><a href="#guard">Guard</a><a href="#scanner">Scanner</a><a href="#token">$QNTG</a><a href="#faq">FAQ</a><a href="#" data-social="x" hidden>X</a><a href="#" data-social="telegram" hidden>Telegram</a></nav>
+    </div>
+    <p class="foot__legal">$QNTG is a memecoin. It has no intrinsic value, no promise of returns and no claim on revenue. Perpetual futures are high risk and you can lose your whole margin. QuantumGuard contracts are unaudited. The scanner is an estimate from public data, not financial advice. QuantumGuard is not affiliated with Hyperliquid or Polymarket. Black hole and nebula images are original renders.</p>
+  </div>
+</footer>
+
+<script>
+/* Launch config: fill in and redeploy. Empty values keep the pre-launch state. */
+const QNTG_CONFIG = {
+  contract: '',  // token contract address
+  chain: 'Solana',
+  buyUrl: '',    // swap / launchpad link
+  x: '',         // https://x.com/...
+  telegram: ''   // https://t.me/...
+};
+
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const API = 'https://api.hyperliquid.xyz/info';
+  const hl = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => { if (!r.ok) throw new Error('Hyperliquid returned ' + r.status); return r.json(); });
+
+  /* ---------- formatting ---------- */
+  const decimalsFor = p => p >= 1000 ? 0 : p >= 100 ? 1 : p >= 1 ? 2 : p >= 0.01 ? 4 : 6;
+  const usd = (v, d) => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: d ?? decimalsFor(Math.abs(v)), maximumFractionDigits: d ?? decimalsFor(Math.abs(v)) });
+  const usd0 = v => usd(v, 0);
+  const compact = v => '$' + Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(v);
+  const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+  const timeUTC = t => new Date(t).toISOString().slice(11, 16) + ' UTC';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- config ---------- */
+  const C = QNTG_CONFIG;
+  if (C.contract) {
+    $('#caAddr').textContent = C.contract;
+    const b = $('#caCopy'); b.disabled = false;
+    b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(C.contract); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; } setTimeout(() => b.textContent = 'Copy', 1500); });
+  }
+  if (C.chain) $('#caChain').textContent = C.chain;
+  if (C.buyUrl) {
+    $$('[data-buy]').forEach(a => Object.assign(a, { href: C.buyUrl, target: '_blank', rel: 'noopener' }));
+    Object.assign($('#caBuy'), { href: C.buyUrl, target: '_blank', rel: 'noopener', textContent: 'Buy $QNTG' });
+  }
+  ['x', 'telegram'].forEach(k => C[k] && $$(`[data-social="${k}"]`).forEach(a => Object.assign(a, { href: C[k], hidden: false, target: '_blank', rel: 'noopener' })));
+
+  /* ---------- nav ---------- */
+  const nav = $('#nav'), toggle = $('.nav__toggle'), links = $('#navlinks');
+  const onNav = () => nav.classList.toggle('is-solid', scrollY > 40 || links.classList.contains('is-open'));
+  addEventListener('scroll', onNav, { passive: true }); onNav();
+  const setMenu = o => { links.classList.toggle('is-open', o); toggle.setAttribute('aria-expanded', String(o)); toggle.textContent = o ? 'Close' : 'Menu'; onNav(); };
+  toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
+  links.addEventListener('click', e => e.target.closest('a') && setMenu(false));
+  addEventListener('keydown', e => e.key === 'Escape' && setMenu(false));
+
+  /* ---------- reveals ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: 0.25 });
+  $$('.reveal, #cmp').forEach(el => io.observe(el));
+
+  /* ---------- hero motion: pin the overlays to the black hole in the cover-fitted image ---------- */
+  (function heroFx() {
+    const art = $('.hero__art'); if (!art) return;
+    const tallMQ = matchMedia('(max-aspect-ratio: 4/5)'), narrowMQ = matchMedia('(max-width: 760px)');
+    function place() {
+      const W = art.offsetWidth, H = art.offsetHeight, tall = tallMQ.matches;
+      const W0 = tall ? 900 : 1920, H0 = tall ? 1600 : 1080;       // image sizes
+      const s = Math.max(W / W0, H / H0);                            // object-fit: cover
+      const posY = narrowMQ.matches ? 0.30 : 0.42;                   // matches CSS object-position
+      const ox = (W - W0 * s) * 0.5, oy = (H - H0 * s) * posY;
+      const cx = ox + 0.5 * W0 * s, cy = oy + (tall ? 0.29 : 0.30) * H0 * s;   // black hole centre in the render
+      art.style.setProperty('--cx', cx.toFixed(1) + 'px');
+      art.style.setProperty('--cy', cy.toFixed(1) + 'px');
+      art.style.setProperty('--rd', ((tall ? 0.29 : 0.66) * H0 * s).toFixed(1) + 'px');   // disk outer radius
+      art.style.setProperty('--rs', ((tall ? 0.054 : 0.116) * H0 * s).toFixed(1) + 'px'); // shadow radius
+      art.style.transformOrigin = `${cx.toFixed(0)}px ${cy.toFixed(0)}px`;
+    }
+    place();
+    addEventListener('resize', place);
+    new IntersectionObserver(([e]) => art.classList.toggle('is-off', !e.isIntersecting)).observe(art);
+  })();
+
+  /* ---------- guard simulator (driven by scroll or slider) ---------- */
+  const guardSim = (() => {
+    const M = 1000, R = 600, NTL = 10000, MAXLEV = 40, TRIG = 1.5, P0 = 60000;
+    const mmAt = d => NTL * (1 - d) / (2 * MAXLEV);
+    const base = M - mmAt(0);
+    let dTrig = 0; for (let x = 0; x <= 0.3; x += 0.0005) { if (M - NTL * x <= TRIG * mmAt(x)) { dTrig = x; break; } }
+    const fmtP = h => Math.round(clamp(h) * 100) + '%';
+    function render(dPct) {
+      const d = dPct / 100;
+      $('#dropOut').textContent = '−' + dPct.toFixed(1) + '%';
+      $('#btcPx').textContent = usd0(P0 * (1 - d));
+      const eqOff = M - NTL * d, liqOff = eqOff <= mmAt(d), hOff = liqOff ? 0 : (eqOff - mmAt(d)) / base;
+      const fired = d >= dTrig, eqOn = M - NTL * d + (fired ? R : 0), liqOn = eqOn <= mmAt(d), hOn = liqOn ? 0 : (eqOn - mmAt(d)) / base;
+      $('#gOnPct').textContent = liqOn ? 'Liquidated' : fmtP(hOn);
+      $('#gOffPct').textContent = liqOff ? 'Liquidated' : fmtP(hOff);
+      $('#gOnBar').style.width = fmtP(hOn); $('#gOffBar').style.width = fmtP(hOff);
+      $('#gOnBar').parentElement.classList.toggle('is-hot', hOn < 0.25);
+      $('#gOffBar').parentElement.classList.toggle('is-hot', hOff < 0.25);
+      $('#gOn').classList.toggle('is-dead', liqOn); $('#gOff').classList.toggle('is-dead', liqOff);
+      $('#gOnS').textContent = liqOn ? 'Reserve used up. Liquidated.'
+        : fired ? `Guard added $600 at −${(dTrig * 100).toFixed(1)}%. Still open.`
+        : `Armed. Fires at −${(dTrig * 100).toFixed(1)}%.`;
+      $('#gOffS').textContent = liqOff ? 'Liquidated. Margin gone.' : 'No guard.';
+    }
+    $('#drop').addEventListener('input', e => render(+e.target.value));
+    render(+$('#drop').value);
+    return { set(v) { $('#drop').value = v; render(v); } };
+  })();
+
+  /* ---------- market data ---------- */
+  const market = { coins: new Map(), ready: null };
+  async function loadMarket() {
+    const [meta, ctxs] = await hl({ type: 'metaAndAssetCtxs' });
+    meta.universe.forEach((u, i) => {
+      if (u.isDelisted) return;
+      const c = ctxs[i];
+      market.coins.set(u.name, { name: u.name, maxLev: u.maxLeverage, szDec: u.szDecimals, mark: +c.markPx, prev: +c.prevDayPx, oi: +c.openInterest * +c.markPx, vol: +c.dayNtlVlm });
+    });
+    renderStats();
+  }
+  const mmFor = coin => 1 / (2 * ((market.coins.get(coin) || {}).maxLev || 20));
+  function renderStats() {
+    const b = market.coins.get('BTC'); if (!b) return;
+    const ch = (b.mark - b.prev) / b.prev;
+    $('#sMark').textContent = usd(b.mark, 0);
+    $('#sChg').innerHTML = `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${pct(ch, 2)}</span>`;
+    $('#sOi').textContent = compact(b.oi);
+    $('#sVol').textContent = compact(b.vol);
+    $('#vcMark').textContent = usd(b.mark, 0);
+    $('#termLive').textContent = `mainnet · BTC ${usd(b.mark, 0)}`;
+  }
+  market.ready = loadMarket().catch(err => { console.warn(err); $('#termLive').textContent = 'mainnet · offline'; });
+  setInterval(() => { if (!document.hidden) loadMarket().then(() => scanner.refresh()).catch(() => {}); }, 20000);
+
+  /* ---------- live replay chart ---------- */
+  (function heroChart() {
+    const cv = $('#heroChart'), cap = $('#replay');
+    let candles = null, model = null, t0 = 0, W, H, ctx;
+    const LEV = 10;
+    function fit() {
+      const dpr = Math.min(devicePixelRatio || 1, 2), r = cv.getBoundingClientRect();
+      W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function build(candles) {
+      const mm = mmFor('BTC');
+      const open = +candles[0].o, last = +candles[candles.length - 1].c;
+      const long = last <= open;
+      const liq = long ? open * (1 - 1 / LEV) / (1 - mm) : open * (1 + 1 / LEV) / (1 + mm);
+      let worst = long ? Infinity : -Infinity, worstT = 0, crossT = null;
+      for (const k of candles) {
+        const lo = +k.l, hi = +k.h;
+        if (long && lo < worst) { worst = lo; worstT = k.t; }
+        if (!long && hi > worst) { worst = hi; worstT = k.t; }
+        if (crossT === null && (long ? lo <= liq : hi >= liq)) crossT = k.t;
+      }
+      const guard = long ? worst * 0.99 : worst * 1.01;
+      const reserve = LEV * (long ? 1 - mm : 1 + mm) * Math.abs(liq - guard) / open;
+      const side = long ? 'long' : 'short', extreme = long ? 'low' : 'high';
+      if (crossT !== null) cap.innerHTML = `A ${LEV}x ${side} from yesterday got <span class="r">liquidated</span>. A <span class="g">${Math.round(reserve * 100)}%</span> reserve would have saved it.`;
+      else cap.innerHTML = `A ${LEV}x BTC ${side} from 24 hours ago came within <span class="r">${pct(Math.abs(worst - liq) / liq)} of liquidation</span>.`;
+      return { long, open, last, liq, worst, worstT, crossT, guard, reserve, mm };
+    }
+    function draw(now) {
+      if (!candles || !model) return;
+      ctx.clearRect(0, 0, W, H);
+      const e = 1;
+      const { long, liq, guard, crossT } = model;
+      const lows = candles.map(k => +k.l), highs = candles.map(k => +k.h);
+      let lo = Math.min(...lows, liq, guard), hi = Math.max(...highs, liq, guard);
+      const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+      const g = Math.max(20, Math.min(40, W * 0.04));
+      const left = Math.max(g, (W - 1200) / 2 + g), right = W - left;
+      const top = 14, bot = H - 26;
+      const x = i => right * (i / (candles.length - 1));
+      const y = p => bot - (bot - top) * ((p - lo) / (hi - lo));
+      ctx.font = '11px "Geist Mono", ui-monospace, monospace'; ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 3; i++) {
+        const p = lo + (hi - lo) * (i / 3), yy = y(p);
+        ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+        ctx.fillStyle = '#646985'; ctx.textAlign = 'right';
+        
+      }
+      const yl = y(liq), yg = y(guard);
+      ctx.fillStyle = 'rgba(143,224,255,.05)'; ctx.fillRect(0, Math.min(yl, yg), W * e, Math.abs(yg - yl));
+      const n = Math.max(2, Math.round((candles.length - 1) * e) + 1);
+      const grad = ctx.createLinearGradient(0, top, 0, bot);
+      grad.addColorStop(0, 'rgba(185,196,255,.22)'); grad.addColorStop(1, 'rgba(185,196,255,0)');
+      ctx.beginPath(); ctx.moveTo(x(0), y(+candles[0].c));
+      for (let i = 1; i < n; i++) ctx.lineTo(x(i), y(+candles[i].c));
+      ctx.lineTo(x(n - 1), bot); ctx.lineTo(x(0), bot); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x(0), y(+candles[0].c));
+      for (let i = 1; i < n; i++) ctx.lineTo(x(i), y(+candles[i].c));
+      ctx.strokeStyle = '#B9C4FF'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(143,155,255,.6)'; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,97,89,.85)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, yl); ctx.lineTo(W * e, yl); ctx.stroke();
+      ctx.strokeStyle = 'rgba(143,224,255,.6)'; ctx.beginPath(); ctx.moveTo(0, yg); ctx.lineTo(W * e, yg); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = 'left'; ctx.font = `500 ${W < 560 ? 10.5 : 11.5}px "Geist Mono", ui-monospace, monospace`;
+      ctx.fillStyle = '#FF6159'; ctx.fillText(`Liquidation ${usd0(liq)}`, left, yl + (long ? -10 : 12));
+      ctx.fillStyle = '#8FE0FF'; ctx.fillText(`Guarded ${usd0(guard)}`, left, yg + (long ? 12 : -10));
+      if (crossT !== null && e >= 1) {
+        const i = candles.findIndex(k => k.t === crossT), cx = x(i);
+        ctx.strokeStyle = 'rgba(255,97,89,.35)'; ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, bot); ctx.stroke();
+        ctx.fillStyle = '#FF6159'; ctx.beginPath(); ctx.arc(cx, yl, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,97,89,.35)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, yl, 8, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1;
+        const t = 'Liquidated', tw = ctx.measureText(t).width;
+        let tx = cx + 12; if (tx + tw > right) tx = cx - 12 - tw;
+        ctx.fillStyle = '#FF6159'; ctx.fillText(t, Math.max(left, tx), top + 6);
+      }
+    }
+    let raf = 0, visible = false;
+    function loop(now) { draw(now); if (visible && !reduce && now - t0 < 1700) raf = requestAnimationFrame(loop); else draw(performance.now() + 1e5); }
+    const finish = () => setTimeout(() => draw(performance.now() + 1e5), 1800);
+    async function load() {
+      const end = Date.now();
+      const k = await hl({ type: 'candleSnapshot', req: { coin: 'BTC', interval: '15m', startTime: end - 24 * 3600e3, endTime: end } });
+      if (!Array.isArray(k) || k.length < 10) throw new Error('No candles');
+      await market.ready;
+      const first = !candles; const m = build(k); candles = k; model = m;
+      if (first) t0 = performance.now();
+    }
+    fit();
+    load().then(() => { if (reduce) draw(performance.now()); else if (visible) { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); finish(); } })
+      .catch(err => { console.warn(err); $('#chartFail').hidden = false; cap.textContent = 'Live replay unavailable right now.'; });
+    setInterval(() => { if (!document.hidden && candles) load().catch(() => {}); }, 60000);
+    new IntersectionObserver(([en]) => {
+      const was = visible; visible = en.isIntersecting;
+      if (visible && candles) { if (!was) t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); finish(); }
+    }).observe(cv);
+    new ResizeObserver(() => { fit(); if (candles) draw(performance.now() + 1e5); }).observe(cv);
+    document.fonts && document.fonts.ready.then(() => candles && draw(performance.now() + 1e5));
+  })();
+
+  /* ---------- Polymarket hedge quotes ---------- */
+  const PM_NAMES = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana' };
+  const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const pmCache = new Map();
+  const pmSlug = coin => { const d = new Date(); return `what-price-will-${PM_NAMES[coin]}-hit-in-${MONTHS[d.getUTCMonth()]}-${d.getUTCFullYear()}`; };
+  function pmStrikes(coin) {
+    if (!PM_NAMES[coin]) return Promise.resolve(null);
+    if (pmCache.has(coin)) return pmCache.get(coin);
+    const slug = pmSlug(coin);
+    const p = fetch('https://gamma-api.polymarket.com/events?slug=' + slug).then(r => r.json()).then(arr => {
+      const ev = arr && arr[0]; if (!ev) return null;
+      const strikes = [];
+      for (const m of ev.markets || []) {
+        if (m.closed) continue;
+        const t = m.groupItemTitle || '';
+        const dir = t.includes('↓') ? 'down' : t.includes('↑') ? 'up' : null;
+        const k = parseFloat(t.replace(/[^0-9.]/g, ''));
+        let yes; try { yes = parseFloat(JSON.parse(m.outcomePrices)[0]); } catch { continue; }
+        if (!dir || !k || !(yes > 0) || yes >= 0.99) continue;
+        strikes.push({ dir, k, yes });
+      }
+      return { slug, strikes };
+    }).catch(() => null);
+    pmCache.set(coin, p); setTimeout(() => pmCache.delete(coin), 60000);
+    return p;
+  }
+
+  /* ---------- scanner ---------- */
+  const liqFromTrade = (entry, lev, long, mm) => long ? entry * (1 - 1 / lev) / (1 - mm) : entry * (1 + 1 / lev) / (1 + mm);
+  function guardPlan(pos, wick) {
+    const { long, size, mark, liq, mm } = pos;
+    if (!(liq > 0)) return { needed: 0, target: null, safe: true };
+    const target = long ? mark * (1 - wick) : mark * (1 + wick);
+    const needed = long ? size * (1 - mm) * (liq - target) : size * (1 + mm) * (target - liq);
+    return { needed: Math.max(0, needed), target, safe: needed <= 0 };
+  }
+  const scanner = (() => {
+    const out = $('#out'), prompt = $('#prompt');
+    let mode = 'trade', wick = 0.2, side = 'long', lastScan = null, renderId = 0;
+    const setPrompt = cmd => { prompt.innerHTML = `<span class="u">qntg</span> <span class="c">$ ${esc(cmd)}</span>`; };
+    const cap1 = s => s.replace(/^./, c => c.toUpperCase());
+    async function recordHTML(pos) {
+      const { coin, long, size, entry, mark, liq, lev, margin } = pos;
+      const dist = liq > 0 ? Math.abs(mark - liq) / mark : null;
+      const hot = dist !== null && dist < 0.05;
+      const g = guardPlan(pos, wick);
+      const pm = await pmStrikes(coin);
+      let hedge;
+      if (!PM_NAMES[coin]) hedge = `No Polymarket price market for ${esc(coin)}.`;
+      else if (!pm) hedge = 'Polymarket quotes unavailable right now.';
+      else if (!(liq > 0)) hedge = 'Not needed. This position has no liquidation price at its current margin.';
+      else {
+        const pool = pm.strikes.filter(s => long ? (s.dir === 'down' && s.k >= liq && s.k < mark) : (s.dir === 'up' && s.k <= liq && s.k > mark));
+        const pick = pool.sort((a, b) => long ? a.k - b.k : b.k - a.k)[0];
+        if (!pick) hedge = `No ${cap1(MONTHS[new Date().getUTCMonth()])} strike sits between your liquidation and the current price.`;
+        else {
+          const shares = Math.max(1, Math.round(margin)), cost = shares * pick.yes;
+          hedge = `Buy <b>${shares.toLocaleString()} YES</b> on "${cap1(PM_NAMES[coin])} ${long ? 'dips to' : 'reaches'} ${usd0(pick.k)}" at ${(pick.yes * 100).toFixed(1)}¢, about <b>${usd0(cost)}</b>. Pays <b>${usd0(shares)}</b> if ${esc(coin)} touches ${usd0(pick.k)} before month end. <a href="https://polymarket.com/event/${pm.slug}" target="_blank" rel="noopener">Open on Polymarket</a>`;
+        }
+      }
+      const guardTxt = !(liq > 0) ? 'Not needed. No liquidation price at current margin.'
+        : g.safe ? `<span class="g">Already safe</span> through a ${pct(wick, 0)} move from here.`
+        : `Park <b>${usd0(g.needed)}</b> in reserve to survive a ${pct(wick, 0)} ${long ? 'drop' : 'pump'}. Liquidation moves to <span class="g">${usd(g.target)}</span>.`;
+      const distTxt = dist === null ? '<span class="g">None at current margin</span>'
+        : dist > 1 ? `<b>${usd(liq)}</b> <span class="g">more than 100% away</span>`
+        : `<b class="${hot ? 'r' : ''}">${usd(liq)}</b> <span class="${hot ? 'r' : ''}">${pct(dist)} away</span>`;
+      const meter = dist === null || dist > 1 ? '' : `<div class="meter${hot ? ' is-hot' : ''}" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, dist / 0.5 * 100)).toFixed(1)}%"></i></div>`;
+      return `<article class="rec"><div class="rec__top"><span class="rec__coin">${esc(coin)}</span><span class="pill ${long ? 'pill--long' : 'pill--short'}">${long ? 'Long' : 'Short'} ${lev ? Math.round(lev) + 'x' : ''}</span><span class="rec__ntl">${usd0(size * mark)} notional · ${usd0(margin)} margin</span></div>
+        <dl><div class="row"><dt>Prices</dt><dd><div class="kv"><span><em>Entry</em>${usd(entry)}</span><span><em>Mark</em>${usd(mark)}</span><span><em>Size</em>${(+size).toLocaleString('en-US', { maximumFractionDigits: 5 })} ${esc(coin)}</span></div></dd></div>
+        <div class="row"><dt>Liquidation</dt><dd><div class="dist">${meter}<span>${distTxt}</span></div></dd></div>
+        <div class="row"><dt>Guard</dt><dd>${guardTxt}</dd></div>
+        <div class="row"><dt>Hedge</dt><dd>${hedge}</dd></div></dl></article>`;
+    }
+    async function renderTrade() {
+      const id = ++renderId; await market.ready;
+      const coin = $('#fCoin').value, info = market.coins.get(coin), err = $('#tradeErr');
+      const margin = parseFloat($('#fMargin').value), lev = parseFloat($('#fLev').value), entryIn = parseFloat($('#fEntry').value);
+      if (!info) { out.innerHTML = '<p class="empty">Market data is loading.</p>'; return; }
+      const problems = [];
+      if (!(margin > 0)) problems.push('Margin must be more than 0.');
+      if (!(lev >= 1) || lev > info.maxLev) problems.push(`Leverage for ${coin} must be between 1 and ${info.maxLev}.`);
+      if ($('#fEntry').value && !(entryIn > 0)) problems.push('Entry price must be more than 0, or leave it empty to use the mark price.');
+      if (problems.length) { err.textContent = problems.join(' '); err.hidden = false; out.innerHTML = ''; return; }
+      err.hidden = true;
+      const long = side === 'long', entry = entryIn > 0 ? entryIn : info.mark, mm = mmFor(coin);
+      const size = margin * lev / entry, liq = liqFromTrade(entry, lev, long, mm);
+      setPrompt(`guard ${long ? 'long' : 'short'} ${coin} --margin ${margin} --lev ${lev} --wick ${Math.round(wick * 100)}%`);
+      const html = await recordHTML({ coin, long, size, entry, mark: info.mark, liq, lev, margin, mm });
+      if (id === renderId) out.innerHTML = html;
+    }
+    async function renderScan() {
+      if (!lastScan) { out.innerHTML = '<p class="empty">Paste a Hyperliquid address and press Scan.</p>'; return; }
+      const id = ++renderId, { addr, state } = lastScan;
+      setPrompt(`scan ${addr.slice(0, 6)}…${addr.slice(-4)} --wick ${Math.round(wick * 100)}%`);
+      const list = (state.assetPositions || []).map(ap => ap.position).filter(p => +p.szi !== 0).map(p => {
+        const info = market.coins.get(p.coin) || {}, sz = +p.szi;
+        return { coin: p.coin, long: sz > 0, size: Math.abs(sz), entry: +p.entryPx, mark: info.mark || Math.abs(+p.positionValue / sz), liq: p.liquidationPx == null ? null : +p.liquidationPx, lev: p.leverage && p.leverage.value, margin: +p.marginUsed, mm: mmFor(p.coin) };
+      });
+      if (!list.length) { const av = state.marginSummary ? +state.marginSummary.accountValue : 0; out.innerHTML = `<p class="empty">No open perp positions on this address${av ? `. Account value ${usd0(av)}.` : '.'}</p>`; return; }
+      const dist = p => p.liq > 0 ? Math.abs(p.mark - p.liq) / p.mark : Infinity;
+      list.sort((a, b) => dist(a) - dist(b));
+      const shown = list.slice(0, 8), parts = await Promise.all(shown.map(recordHTML)), rest = list.length - shown.length;
+      if (id === renderId) out.innerHTML = parts.join('') + (rest > 0 ? `<p class="more">+ ${rest} more position${rest > 1 ? 's' : ''}, all further from liquidation.</p>` : '');
+    }
+    const refresh = () => mode === 'trade' ? renderTrade() : renderScan();
+    market.ready.then(() => {
+      const sel = $('#fCoin'), preferred = ['BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE', 'SUI', 'BNB'];
+      const rest = [...market.coins.values()].filter(c => !preferred.includes(c.name)).sort((a, b) => b.oi - a.oi).slice(0, 16).map(c => c.name);
+      [...preferred.filter(n => market.coins.has(n)), ...rest].forEach(n => sel.add(new Option(n, n)));
+      sel.value = 'BTC'; refresh();
+    });
+    $('#tradeForm').addEventListener('input', () => renderTrade());
+    $('#tradeForm').addEventListener('submit', e => { e.preventDefault(); renderTrade(); });
+    $('#fCoin').addEventListener('change', () => { const info = market.coins.get($('#fCoin').value), lev = $('#fLev'); if (info) { lev.max = info.maxLev; if (+lev.value > info.maxLev) lev.value = info.maxLev; } $('#fEntry').value = ''; renderTrade(); });
+    $$('.side button').forEach(b => b.addEventListener('click', () => { side = b.dataset.side; $$('.side button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderTrade(); }));
+    $$('.seg button').forEach(b => b.addEventListener('click', () => { wick = +b.dataset.wick; $$('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); refresh(); }));
+    const tabs = { trade: [$('#tabTrade'), $('#paneTrade')], scan: [$('#tabScan'), $('#paneScan')] };
+    function setMode(m) { mode = m; Object.entries(tabs).forEach(([k, [t, p]]) => { t.setAttribute('aria-selected', String(k === m)); p.hidden = k !== m; }); refresh(); if (m === 'scan') $('#fAddr').focus(); }
+    $('#tabTrade').addEventListener('click', () => setMode('trade'));
+    $('#tabScan').addEventListener('click', () => setMode('scan'));
+    $('.tabs').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const next = mode === 'trade' ? 'scan' : 'trade'; setMode(next); tabs[next][0].focus(); } });
+    $('#scanForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const addr = $('#fAddr').value.trim(), err = $('#scanErr'), btn = $('#scanBtn');
+      if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) { err.textContent = 'Enter a full Hyperliquid address: 0x followed by 40 hex characters.'; err.hidden = false; $('#fAddr').setAttribute('aria-invalid', 'true'); $('#fAddr').focus(); return; }
+      err.hidden = true; $('#fAddr').removeAttribute('aria-invalid'); btn.disabled = true; btn.textContent = 'Scanning…';
+      try { await market.ready; const state = await hl({ type: 'clearinghouseState', user: addr.toLowerCase() }); lastScan = { addr, state }; await renderScan(); }
+      catch { err.textContent = "Couldn't reach Hyperliquid. Check your connection and scan again."; err.hidden = false; }
+      finally { btn.disabled = false; btn.textContent = 'Scan'; }
+    });
+    return { refresh };
+  })();
+})();
+</script>
+</body>
+</html>
