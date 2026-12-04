@@ -10,7 +10,7 @@ Live site: https://qntg.fun
 - **One-time hash-based signatures.** The owner controls the vault with Winternitz one-time signatures (w=16, keccak256). The vault rotates to a new key after every action.
 - **Liquidation guard.** Anyone can call `guard()`. When the position nears liquidation, it moves reserve USDC into perp margin or trims the position.
 
-The $QNTG token launches on Stonk (Solana). It is separate from the vault. Trading funds never touch the token.
+The $QNTG token launches on Elysium, Hyperliquid's L2. It is separate from the vault. Trading funds never touch the token.
 
 ## Repo layout
 

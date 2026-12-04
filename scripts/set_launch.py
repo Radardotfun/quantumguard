@@ -3,14 +3,14 @@ Usage: python set_launch.py [--file index.html] [--ca ADDR] [--buy URL] [--x URL
 Only the fields you pass are changed."""
 import argparse, re, sys
 
-B58 = re.compile(r'^[1-9A-HJ-NP-Za-km-z]{32,44}$')
+ADDR = re.compile(r'^0x[0-9a-fA-F]{40}$')  # Elysium is EVM (Arbitrum Orbit L2 of Hyperliquid)
 ap = argparse.ArgumentParser()
 ap.add_argument('--file', default='index.html')
 ap.add_argument('--ca'); ap.add_argument('--buy'); ap.add_argument('--x'); ap.add_argument('--tg')
 a = ap.parse_args()
 
-if a.ca and not B58.match(a.ca.strip()):
-    sys.exit(f'Not a Solana address: {a.ca!r}')
+if a.ca and not ADDR.match(a.ca.strip()):
+    sys.exit(f'Not an EVM (0x) address: {a.ca!r}')
 for name in ('buy', 'x', 'tg'):
     v = getattr(a, name)
     if v and not v.startswith('https://'):
