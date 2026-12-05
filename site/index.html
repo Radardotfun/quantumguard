@@ -10,8 +10,8 @@
 <meta property="og:description" content="The post-quantum perp vault on Hyperliquid with a built-in liquidation guard.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#080C18">
-<link rel="icon" type="image/png" href="img/favicon-48.png?v=5">
-<link rel="apple-touch-icon" href="img/logo-180.png?v=5">
+<link rel="icon" type="image/png" href="img/favicon-48.png?v=6">
+<link rel="apple-touch-icon" href="img/logo-180.png?v=6">
 <meta property="og:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
 <meta name="twitter:image" content="https://quantumguard-5p9.pages.dev/img/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -376,7 +376,7 @@ h3{font-family:var(--serif);font-weight:400;font-size:1.6rem;letter-spacing:-.01
 @media (prefers-reduced-motion:reduce){.chart__now::after,.chart__hit::after,.chart__sweep::before,.stat dd.tick{animation:none!important}.reveal,.cmp td span{transition:none!important}.pin,.hero__img img{animation:none!important}}
 
 /* ===== v3: bold type to match the Q, live-product feel ===== */
-:root{--serif:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--brand:#2D6BFF}
+:root{--serif:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 html{scroll-padding-top:110px;overflow-x:clip}
 .hero h1{font-weight:650;letter-spacing:-.045em;line-height:1;font-size:clamp(2.3rem,1rem + 3.6vw,4.4rem);max-width:16ch}
 .h2{font-weight:640;letter-spacing:-.04em;line-height:1.02}
@@ -386,8 +386,6 @@ h3{font-weight:600;letter-spacing:-.025em}
 .brand .logo{border-radius:8px}
 .gauge__pct,.vcard__pos,.stat dd,.rule__n,.btcbig,.vcard__no{font-weight:620;letter-spacing:-.04em}
 .faq summary{font-weight:540;letter-spacing:-.015em;font-size:1.25rem}
-.btn--star{background:linear-gradient(180deg,#5C9DFF,#2D6BFF);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 1px rgba(120,170,255,.55),0 12px 32px -10px rgba(45,107,255,.8)}
-.btn--star:hover{background:linear-gradient(180deg,#74ACFF,#3D78FF)}
 
 /* live price tape under the nav */
 .tape{position:relative;height:34px;overflow:hidden;border-top:1px solid rgba(255,255,255,.06);background:rgba(6,10,22,.88)}
@@ -403,9 +401,9 @@ h3{font-weight:600;letter-spacing:-.025em}
 
 /* live example vault in the hero */
 @media (min-width:1000px){.hero__body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;align-items:end}}
-.lv{border:1px solid rgba(130,180,255,.28);border-radius:18px;padding:18px;display:grid;gap:14px;font-size:.875rem;
-  background:linear-gradient(180deg,rgba(20,34,74,.94),rgba(6,10,22,.97));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 30px 80px -30px rgba(45,107,255,.6);animation:lvIn .9s .5s var(--ease) both}
+.lv{border:1px solid rgba(139,206,235,.28);border-radius:18px;padding:18px;display:grid;gap:14px;font-size:.875rem;
+  background:linear-gradient(180deg,rgba(18,36,52,.94),rgba(6,10,22,.97));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 30px 80px -30px rgba(87,217,238,.45);animation:lvIn .9s .5s var(--ease) both}
 @keyframes lvIn{from{opacity:0;transform:translateY(16px)}}
 .lv__top{display:flex;align-items:center;gap:8px;color:var(--dim)}
 .lv__dot{width:7px;height:7px;border-radius:50%;background:#3DDC97;animation:liveDot 2s ease-out infinite}
@@ -432,7 +430,7 @@ h3{font-weight:600;letter-spacing:-.025em}
 <header class="nav" id="nav">
   <div class="wrap nav__in">
     <a class="brand" href="#top" aria-label="QuantumGuard, back to top">
-      <img class="logo" src="img/logo-128.webp?v=5" width="30" height="30" alt="">
+      <img class="logo" src="img/logo-128.webp?v=6" width="30" height="30" alt="">
       <span>QuantumGuard</span>
     </a>
     <nav class="nav__links" id="navlinks" aria-label="Primary">
@@ -661,7 +659,7 @@ h3{font-weight:600;letter-spacing:-.025em}
   <section class="section" id="token" aria-labelledby="token-title">
     <div class="wrap token">
       <div class="reveal">
-        <img class="tokenlogo" src="img/logo-320.webp?v=5" width="96" height="96" alt="$QNTG logo">
+        <img class="tokenlogo" src="img/logo-320.webp?v=6" width="96" height="96" alt="$QNTG logo">
                 <h2 class="h2" id="token-title" style="margin-top:14px">The QuantumGuard token.</h2>
         <ul class="tlist" style="margin-top:30px">
           <li><h3>On Elysium.</h3><p>Launching on Elysium, Hyperliquid's L2. Only trust the address on this page.</p></li>
@@ -703,7 +701,7 @@ h3{font-weight:600;letter-spacing:-.025em}
 <footer class="foot">
   <div class="wrap">
     <div class="foot__top">
-      <a class="brand" href="#top" aria-label="QuantumGuard, back to top"><img class="logo" src="img/logo-128.webp?v=5" width="30" height="30" alt=""><span>QuantumGuard</span></a>
+      <a class="brand" href="#top" aria-label="QuantumGuard, back to top"><img class="logo" src="img/logo-128.webp?v=6" width="30" height="30" alt=""><span>QuantumGuard</span></a>
       <nav aria-label="Footer"><a href="app.html">App</a><a href="#how">How it works</a><a href="#guard">Guard</a><a href="#scanner">Scanner</a><a href="#token">$QNTG</a><a href="#faq">FAQ</a><a href="https://github.com/Radardotfun/quantumguard" target="_blank" rel="noopener">GitHub</a><a href="#" data-social="x" hidden>X</a><a href="#" data-social="telegram" hidden>Telegram</a></nav>
     </div>
     <p class="foot__legal">$QNTG is a memecoin. It has no intrinsic value, no promise of returns and no claim on revenue. Perpetual futures are high risk and you can lose your whole margin. QuantumGuard contracts are unaudited. The scanner is an estimate from public data, not financial advice. QuantumGuard is not affiliated with Hyperliquid or Polymarket. Black hole and nebula images are original renders.</p>
