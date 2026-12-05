@@ -400,7 +400,7 @@ h3{font-weight:600;letter-spacing:-.025em}
 .tape__i:empty{display:none}
 
 /* live example vault in the hero */
-@media (min-width:1000px){.hero__body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;align-items:end}}
+
 .lv{border:1px solid rgba(42,199,254,.28);border-radius:18px;padding:18px;display:grid;gap:14px;font-size:.875rem;
   background:linear-gradient(180deg,rgba(18,36,52,.94),rgba(6,10,22,.97));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 30px 80px -30px rgba(79,211,254,.45);animation:lvIn .9s .5s var(--ease) both}
@@ -512,22 +512,6 @@ body[data-cur="home"] .foot,body[data-cur="home"] .vsteps{display:none}
           <div class="ctas"><a class="btn btn--star" href="app.html">Open the app</a><a class="btn btn--ghost" href="#token" data-buy>Buy $QNTG</a></div>
         </div>
       </div>
-      <aside class="lv" aria-label="Example vault tracking the live BTC price">
-        <div class="lv__top"><span class="lv__dot" aria-hidden="true"></span>Example vault, live prices<span class="lv__id">#0007</span></div>
-        <div class="lv__ctl">
-          <div class="seg" id="lvCoin" role="group" aria-label="Market"><button type="button" aria-pressed="true">BTC</button><button type="button" aria-pressed="false">ETH</button><button type="button" aria-pressed="false">SOL</button><button type="button" aria-pressed="false">HYPE</button></div>
-          <div class="seg" id="lvLev" role="group" aria-label="Leverage"><button type="button" aria-pressed="false">3x</button><button type="button" aria-pressed="false">5x</button><button type="button" aria-pressed="true">10x</button></div>
-        </div>
-        <div class="lv__pos"><span id="lvName">Long BTC 10x</span><b id="lvPx">–</b></div>
-        <div><div class="lv__hrow"><span>Clear of liquidation</span><b id="lvDist">–</b></div><div class="bar"><i id="lvBar" style="width:0"></i></div></div>
-        <dl class="lv__kv">
-          <div><dt>Private key</dt><dd class="g">None</dd></div>
-          <div><dt>Guard</dt><dd>Armed</dd></div>
-          <div><dt>Liquidation</dt><dd id="lvLiq">–</dd></div>
-          <div><dt>Reserve</dt><dd>600 USDC</dd></div>
-        </dl>
-        <div class="lv__log" id="lvLog" aria-live="off"><p><span>Connecting to Hyperliquid…</span></p></div>
-      </aside>
     </div>
   </section>
 
