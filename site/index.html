@@ -438,7 +438,7 @@ main > section[data-off]{display:none!important}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px)}}
 body:not([data-cur="home"]) main > .section.is-view{padding-block:clamp(128px,15vh,170px) clamp(40px,5vw,64px)}
 body.has-steps:not([data-cur="home"]) main > .section.is-view{padding-top:clamp(40px,5vw,64px)}
-body[data-cur="home"] .foot,body[data-cur="home"] .vsteps{display:none}
+body[data-cur="home"] .vsteps{display:none}
 .nav__links a[aria-current="page"]{color:var(--text)}
 .nav__links a[aria-current="page"]::after{content:"";display:block;height:2px;margin-top:4px;border-radius:2px;background:var(--star)}
 @media (max-width:760px){.nav__links a[aria-current="page"]::after{display:none}.nav__links a[aria-current="page"]{color:var(--star)}}
@@ -795,6 +795,7 @@ const QNTG_CONFIG = {
     ];
     const STEPS = []; MAP.forEach(([v, vl, st]) => st.forEach(([id, l], i) => STEPS.push({ v, vl, id, l, i, n: st.length })));
     const ALIAS = { how: 'why', rules: 'why', live: 'guard' };
+    const HOME_MORE = ['why', 'guard'];   // the home page scrolls into these two, then stops
     const stepOf = id => {
       id = ALIAS[id] || id;
       const el = id && document.getElementById(id); const sec = el && el.closest('main > section');
@@ -813,7 +814,7 @@ const QNTG_CONFIG = {
       document.body.dataset.cur = st.v;
       document.body.classList.toggle('has-steps', st.n > 1);
       secs.forEach(x => {
-        const on = x.id === st.id || (st.id === 'faq' && x.id === 'final');
+        const on = x.id === st.id || (st.id === 'faq' && x.id === 'final') || (st.id === 'top' && HOME_MORE.includes(x.id));
         x.classList.toggle('is-view', on); x.toggleAttribute('data-off', !on);
       });
       const group = STEPS.filter(x => x.v === st.v);
