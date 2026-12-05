@@ -428,6 +428,7 @@ h3{font-weight:600;letter-spacing:-.025em}
 .lv__log p:nth-child(2){opacity:.7}.lv__log p:nth-child(3){opacity:.45}
 @keyframes logIn{from{opacity:0;transform:translateY(-6px)}}
 @media (max-width:999px){.lv{display:none}}
+.lv__log{display:none}
 @media (prefers-reduced-motion:reduce){.tape__track,.lv,.lv__dot,.lv__log p{animation:none!important}}
 
 /* ===== views: one screen at a time, stepped with buttons (no long scroll) ===== */
@@ -479,7 +480,6 @@ body[data-cur="home"] .foot,body[data-cur="home"] .vsteps{display:none}
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="navlinks">Menu</button>
     </div>
   </div>
-  <div class="tape" aria-hidden="true"><div class="tape__track" id="tape"></div></div>
 </header>
 
 <main>
@@ -803,14 +803,16 @@ const QNTG_CONFIG = {
     // [view, nav label, [[section id, step label], ...]]
     const MAP = [
       ['home', 'Home', [['top', 'Home']]],
-      ['how', 'How it works', [['why', 'No key'], ['how', 'Signature'], ['rules', 'Four rules']]],
-      ['guard', 'The guard', [['guard', 'Simulator'], ['live', 'Live chart']]],
+      ['how', 'How it works', [['why', 'No key']]],
+      ['guard', 'The guard', [['guard', 'Simulator']]],
       ['scanner', 'Scanner', [['scanner', 'Scanner']]],
       ['token', '$QNTG', [['token', 'Token']]],
       ['faq', 'FAQ', [['faq', 'Questions']]]
     ];
     const STEPS = []; MAP.forEach(([v, vl, st]) => st.forEach(([id, l], i) => STEPS.push({ v, vl, id, l, i, n: st.length })));
+    const ALIAS = { how: 'why', rules: 'why', live: 'guard' };
     const stepOf = id => {
+      id = ALIAS[id] || id;
       const el = id && document.getElementById(id); const sec = el && el.closest('main > section');
       if (!sec) return null;
       const sid = sec.id === 'final' ? 'faq' : sec.id;     // the closing CTA rides along with the FAQ
