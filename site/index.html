@@ -423,6 +423,41 @@ h3{font-weight:600;letter-spacing:-.025em}
 @keyframes logIn{from{opacity:0;transform:translateY(-6px)}}
 @media (max-width:999px){.lv{display:none}}
 @media (prefers-reduced-motion:reduce){.tape__track,.lv,.lv__dot,.lv__log p{animation:none!important}}
+
+/* ===== views: one screen at a time, stepped with buttons (no long scroll) ===== */
+html{scroll-behavior:auto}
+main > section[data-off]{display:none!important}
+.is-view{animation:viewIn .45s var(--ease) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}}
+body:not([data-cur="home"]) main > .section.is-view{padding-block:clamp(128px,15vh,170px) clamp(40px,5vw,64px)}
+body.has-steps:not([data-cur="home"]) main > .section.is-view{padding-top:clamp(28px,4vw,44px)}
+body[data-cur="home"] .foot,body[data-cur="home"] .vsteps{display:none}
+.nav__links a[aria-current="page"]{color:var(--text)}
+.nav__links a[aria-current="page"]::after{content:"";display:block;height:2px;margin-top:4px;border-radius:2px;background:var(--star)}
+@media (max-width:760px){.nav__links a[aria-current="page"]::after{display:none}.nav__links a[aria-current="page"]{color:var(--star)}}
+.vsteps{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding-top:clamp(116px,14vh,150px)}
+.vsteps a{display:inline-flex;align-items:center;gap:9px;padding:9px 16px 9px 9px;border-radius:999px;border:1px solid var(--line-2);text-decoration:none;color:var(--dim);font-size:.875rem;font-weight:500;transition:border-color .25s,color .25s,background .25s}
+.vsteps a i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--panel-2);font:600 .75rem/1 var(--mono);color:var(--dim);transition:background .25s,color .25s}
+.vsteps a:hover{color:var(--text);border-color:rgba(42,199,254,.5)}
+.vsteps a[aria-selected="true"]{color:var(--text);border-color:rgba(42,199,254,.65);background:rgba(42,199,254,.08)}
+.vsteps a[aria-selected="true"] i{background:linear-gradient(135deg,#C8F3FE,#0AA3FD);color:#04122A}
+@media (max-width:520px){.vsteps a{padding:7px 12px 7px 7px;font-size:.8125rem}.vsteps a i{width:20px;height:20px}}
+/* hub on the home screen */
+.hub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:clamp(26px,4vh,40px);max-width:760px}
+.hub a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;text-decoration:none;border:1px solid rgba(42,199,254,.22);background:linear-gradient(180deg,rgba(18,30,52,.78),rgba(8,12,24,.86));transition:transform .25s var(--ease),border-color .25s,background .25s}
+.hub a:hover{transform:translateY(-3px);border-color:rgba(42,199,254,.6);background:linear-gradient(180deg,rgba(22,44,72,.85),rgba(8,12,24,.9))}
+.hub a:active{transform:translateY(0) scale(.98)}
+.hub b{font-weight:600;font-size:.9375rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hub b::after{content:"\2192";color:var(--star);transition:transform .25s var(--ease)}
+.hub a:hover b::after{transform:translateX(3px)}
+.hub span{color:var(--dim);font-size:.8125rem;line-height:1.35}
+@media (max-width:760px){.hub{grid-template-columns:1fr 1fr;gap:8px}.hub a{padding:12px 13px}.hub span{display:none}}
+/* next-view button at the end of each view */
+.vnext{display:flex;justify-content:center;padding-block:0 clamp(48px,7vw,80px)}
+.vnext a{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;border:1px solid var(--line-2);text-decoration:none;color:var(--dim);font-size:.9375rem;transition:border-color .25s,color .25s}
+.vnext a b{color:var(--text);font-weight:600}
+.vnext a:hover{border-color:var(--star);color:var(--text)}
+@media (prefers-reduced-motion:reduce){.is-view{animation:none}.hub a{transition:none}}
 </style>
 </head>
 <body>
@@ -451,7 +486,7 @@ h3{font-weight:600;letter-spacing:-.025em}
 </header>
 
 <main>
-  <section class="hero" id="top" aria-labelledby="hero-title">
+  <section class="hero" id="top" data-view="home" aria-labelledby="hero-title">
     <div class="hero__art" aria-hidden="true">
       <picture class="hero__img">
         <source media="(max-aspect-ratio: 4/5)" srcset="img/blackhole-tall.webp" width="900" height="1600">
@@ -479,6 +514,12 @@ h3{font-weight:600;letter-spacing:-.025em}
         <div class="row-cta">
           <div class="ctas"><a class="btn btn--star" href="app.html">Open the app</a><a class="btn btn--ghost" href="#token" data-buy>Buy $QNTG</a></div>
         </div>
+        <nav class="hub" aria-label="Explore QuantumGuard">
+          <a href="#how"><b>How it works</b><span>No private key to break.</span></a>
+          <a href="#guard"><b>The guard</b><span>Saves you before liquidation.</span></a>
+          <a href="#scanner"><b>Scanner</b><span>Check any Hyperliquid address.</span></a>
+          <a href="#token"><b>$QNTG</b><span>The token, on Elysium.</span></a>
+        </nav>
       </div>
       <aside class="lv" aria-label="Example vault tracking the live BTC price">
         <div class="lv__top"><span class="lv__dot" aria-hidden="true"></span>Example vault, live BTC<span class="lv__id">#0007</span></div>
@@ -495,7 +536,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section" id="why" aria-labelledby="why-title">
+  <section class="section" id="why" data-view="how" aria-labelledby="why-title">
     <div class="wrap">
       <div class="head reveal">
         <h2 class="h2" id="why-title">No key to break.</h2>
@@ -516,7 +557,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section" id="how" aria-labelledby="how-title">
+  <section class="section" id="how" data-view="how" aria-labelledby="how-title">
     <div class="wrap split">
       <article class="vcard reveal" aria-label="Example vault">
         <div class="vcard__top"><span class="vcard__no">Vault 0007</span><span class="vcard__state">Guarded</span></div>
@@ -539,7 +580,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section rules-sec" id="rules" aria-labelledby="rules-title">
+  <section class="section rules-sec" id="rules" data-view="how" aria-labelledby="rules-title">
     <div class="wrap">
       <div class="head reveal">
         <h2 class="h2" id="rules-title">Four rules, enforced by the contract.</h2>
@@ -553,7 +594,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section" id="guard" aria-labelledby="guard-title">
+  <section class="section" id="guard" data-view="guard" aria-labelledby="guard-title">
     <div class="wrap">
       <div class="head reveal">
         <h2 class="h2" id="guard-title">The guard moves first.</h2>
@@ -581,7 +622,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section" id="live" aria-labelledby="live-title">
+  <section class="section" id="live" data-view="guard" aria-labelledby="live-title">
     <div class="wrap">
       <div class="head reveal">
         <h2 class="h2" id="live-title">Today's liquidations, live.</h2>
@@ -603,7 +644,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section" id="scanner" aria-labelledby="scan-title">
+  <section class="section" id="scanner" data-view="scanner" aria-labelledby="scan-title">
     <div class="wrap">
       <div class="head reveal">
         <h2 class="h2" id="scan-title">Check any address.</h2>
@@ -656,7 +697,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section" id="token" aria-labelledby="token-title">
+  <section class="section" id="token" data-view="token" aria-labelledby="token-title">
     <div class="wrap token">
       <div class="reveal">
         <img class="tokenlogo" src="img/logo-320.webp?v=6" width="96" height="96" alt="$QNTG logo">
@@ -677,7 +718,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="section" id="faq" aria-labelledby="faq-title">
+  <section class="section" id="faq" data-view="faq" aria-labelledby="faq-title">
     <div class="wrap">
       <div class="head reveal"><h2 class="h2" id="faq-title">Questions.</h2></div>
       <div class="faq">
@@ -690,7 +731,7 @@ h3{font-weight:600;letter-spacing:-.025em}
     </div>
   </section>
 
-  <section class="final" id="final" aria-labelledby="final-title">
+  <section class="final" id="final" data-view="faq" aria-labelledby="final-title">
     <div class="wrap">
       <h2 id="final-title" class="reveal">Trade from an account with no key to crack.</h2>
       <div class="ctas"><a class="btn btn--star" href="app.html">Open the app</a><a class="btn btn--ghost" href="#token" data-buy>Buy $QNTG</a></div>
@@ -760,6 +801,61 @@ const QNTG_CONFIG = {
   toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
   links.addEventListener('click', e => e.target.closest('a') && setMenu(false));
   addEventListener('keydown', e => e.key === 'Escape' && setMenu(false));
+
+
+  /* ---------- views: one screen at a time, stepped with buttons instead of scrolling ---------- */
+  (function views() {
+    // [view, nav label, [[section id, step label], ...]]
+    const MAP = [
+      ['home', 'Home', [['top', 'Home']]],
+      ['how', 'How it works', [['why', 'No key'], ['how', 'Signature'], ['rules', 'Four rules']]],
+      ['guard', 'The guard', [['guard', 'Simulator'], ['live', 'Live chart']]],
+      ['scanner', 'Scanner', [['scanner', 'Scanner']]],
+      ['token', '$QNTG', [['token', 'Token']]],
+      ['faq', 'FAQ', [['faq', 'Questions']]]
+    ];
+    const STEPS = []; MAP.forEach(([v, vl, st]) => st.forEach(([id, l], i) => STEPS.push({ v, vl, id, l, i, n: st.length })));
+    const stepOf = id => {
+      const el = id && document.getElementById(id); const sec = el && el.closest('main > section');
+      if (!sec) return null;
+      const sid = sec.id === 'final' ? 'faq' : sec.id;     // the closing CTA rides along with the FAQ
+      return STEPS.find(x => x.id === sid) || null;
+    };
+    const main = $('main');
+    const bar = document.createElement('div'); bar.className = 'vsteps wrap'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Steps');
+    main.prepend(bar);
+    const next = document.createElement('div'); next.className = 'vnext wrap';
+    main.append(next);
+    const secs = $$('main > section');
+    function show(id, push) {
+      const st = stepOf(id) || STEPS[0];
+      document.body.dataset.cur = st.v;
+      document.body.classList.toggle('has-steps', st.n > 1);
+      secs.forEach(x => {
+        const on = x.id === st.id || (st.id === 'faq' && x.id === 'final');
+        x.classList.toggle('is-view', on); x.toggleAttribute('data-off', !on);
+      });
+      const group = STEPS.filter(x => x.v === st.v);
+      bar.hidden = group.length < 2;
+      bar.innerHTML = group.map(x => `<a href="#${x.id}" role="tab" aria-selected="${x.id === st.id}"><i>${x.i + 1}</i>${x.l}</a>`).join('');
+      const k = STEPS.indexOf(st), nx = STEPS[k + 1];
+      next.hidden = st.v === 'home' || !nx;
+      if (nx) next.innerHTML = `<a href="#${nx.id}">Next: <b>${nx.v === st.v ? nx.l : nx.vl}</b> <span aria-hidden="true">→</span></a>`;
+      $$('.nav__links a').forEach(a => { const s2 = stepOf(a.getAttribute('href').slice(1)); if (s2 && s2.v === st.v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      if (push) history.pushState(null, '', st.id !== 'top' ? '#' + id : location.pathname);
+      scrollTo({ top: 0, behavior: 'instant' });
+      if (id && id !== st.id && id !== 'top' && document.getElementById(id) && !document.getElementById(id).matches('main > section'))
+        requestAnimationFrame(() => document.getElementById(id).scrollIntoView({ block: 'start' }));
+      onNav();
+    }
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]'); if (!a || e.metaKey || e.ctrlKey) return;
+      const id = a.getAttribute('href').slice(1); if (!id || !stepOf(id)) return;
+      e.preventDefault(); show(id, true);
+    });
+    addEventListener('popstate', () => show(location.hash.slice(1), false));
+    show(location.hash.slice(1), false);
+  })();
 
   /* ---------- reveals ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: 0.25 });
@@ -874,7 +970,7 @@ const QNTG_CONFIG = {
     }
     market.ready.then(() => { const b = market.coins.get('BTC'); tick(b && b.mark); });
     setInterval(async () => {
-      if (document.hidden || scrollY > innerHeight) return;
+      if (document.hidden || document.body.dataset.cur !== 'home') return;
       try { const m = await hl({ type: 'allMids' }); tick(+m.BTC); } catch {}
     }, 6000);
   })();
